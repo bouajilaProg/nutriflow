@@ -113,7 +113,7 @@ routeActions['reset-catalogue'] = () => {
 };
 
 function recipePage(params) {
-  const fromAdmin = params.get('from') === 'admin';
+  const fromAdmin = params.get('from') === 'admin' && (!workspaceSession || workspaceSession.administrator);
   const recipe = record('recipes', params.get('id') || 'couscous');
   if (!recipe) return missing('Retour aux recettes', fromAdmin ? adminPath + 'recettes.html' : lifePath + 'recettes.html');
   const allergy = recipeAllergens(recipe);
@@ -369,7 +369,7 @@ function goalsPage() {
       <div class="actions">${submit('Enregistrer les objectifs')}</div></section></form>`;
 }
 
-routeActions['mock-goals'] = (control) => {
+routeActions['mock-goals'] = async (control) => {
   const form = control.form;
   const fields = ['weight', 'height', 'age'];
   const invalid = fields.map((name) => form.elements[name]).find((item) => !item.checkValidity());
@@ -377,7 +377,10 @@ routeActions['mock-goals'] = (control) => {
     validateForm(form);
     return;
   }
-  const mock = mockTargets[objectives.indexOf(new FormData(form).get('objective'))];
+  const objective = new FormData(form).get('objective');
+  const mock = workspaceSession
+    ? await fetch(root + 'api/nutrition/targets?' + new URLSearchParams({ objective })).then((response) => response.json())
+    : mockTargets[objectives.indexOf(objective)];
   for (const key of macroKeys) form.elements[key].value = mock[key];
   validateForm(form);
   document.querySelector('#goal-result').innerHTML = `<h3>Vos objectifs quotidiens calculés</h3>${nutrition(mock)}`;
@@ -397,7 +400,7 @@ function profilePage() {
     <div class="detail-grid"><section class="panel stack">
       <div class="profile-heading">${avatar(profile.name, 'avatar-large')}<div><h2>${html(profile.name)}</h2><p>Membre NutriLife</p></div></div>
       ${field('Nom complet', input('name', profile.name, 'autocomplete="name" required maxlength="80"'))}
-      ${field('Adresse e-mail', input('email', profile.email, 'type="email" autocomplete="email" required'))}
+      ${field('Adresse e-mail', input('email', profile.email, `type="email" autocomplete="email" required ${workspaceSession ? 'readonly' : ''}`))}
       ${field('Ville', input('city', profile.city, 'autocomplete="address-level2" maxlength="80"'))}
     </section><section class="panel stack">${sectionHead('Informations physiques')}
       <div class="form-grid three-fields">${physicalFields(state.goals)}</div>
@@ -420,13 +423,24 @@ inputActions['profile-password'] = (control) => {
   validateCredentials(control.form);
 };
 
-formActions.profile = (form) => {
+formActions.profile = async (form) => {
   const values = readForm(form);
+  if (workspaceSession && values.password) {
+    const response = await fetch(root + 'api/account/password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': workspaceSession.token },
+      body: JSON.stringify({ current: values.current, password: values.password, confirmation: values.confirmation }),
+    });
+    if (!response.ok) {
+      toast((await response.json()).error);
+      return;
+    }
+  }
   Object.assign(state.profile, { name: values.name.trim(), email: values.email, city: values.city, diet: values.diet,
     allergens: new FormData(form).getAll('allergens') });
   for (const key of ['age', 'height', 'weight']) state.goals[key] = +values[key];
   render();
-  toast(values.password ? 'Profil enregistré et changement de mot de passe simulé.' : 'Profil enregistré.');
+  toast(values.password && !workspaceSession ? 'Profil enregistré et changement de mot de passe simulé.' : 'Profil enregistré.');
 };
 
 function printLayout(title, subtitle, content, back) {
