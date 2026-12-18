@@ -63,7 +63,7 @@ const heading = (title, description = '', actions = '') => `<header class="page-
 const empty = (title, description, action = '', symbol = 'search') => `<div class="empty"><span class="tile-icon">${icon(symbol)}</span><h3>${html(title)}</h3><p>${html(description)}</p>${action}</div>`;
 const field = (label, markup, extra = '') => `<label class="field ${extra}"><span>${html(label)}</span>${markup}</label>`;
 const input = (name, value = '', attrs = '') => `<input name="${name}" value="${html(value)}" ${attrs}>`;
-const numeric = (name, value, min = 0, max = 10000, step = 'any') => input(name, value, `type="number" min="${min}" max="${max}" step="${step}" required`);
+const numeric = (name, value, min = 0, max = 10000, step = 'any', attrs = '') => input(name, value, `type="number" min="${min}" max="${max}" step="${step}" required ${attrs}`);
 const textarea = (name, value = '', attrs = '') => `<textarea name="${name}" ${attrs}>${html(value)}</textarea>`;
 const select = (name, options, selected, { placeholder = '', attrs = '' } = {}) => `<select name="${name}" ${attrs}>${placeholder ? `<option value="">${html(placeholder)}</option>` : ''}${options.map((option) => {
   const [value, label] = Array.isArray(option) ? option : [option, option];
@@ -71,8 +71,8 @@ const select = (name, options, selected, { placeholder = '', attrs = '' } = {}) 
 }).join('')}</select>`;
 const checks = (name, options, values = []) => `<div class="check-grid">${options.map((option) => `<label class="check"><input type="checkbox" name="${name}" value="${html(option)}" ${values.includes(option) ? 'checked' : ''}>${html(option)}</label>`).join('')}</div>`;
 const submit = (label, attrs = '') => `<button class="button primary" type="submit" ${attrs}>${html(label)}</button>`;
-const metric = (value, index) => number(value) + (index === 0 ? ' kcal' : ' g');
-const progress = (value, max, label, tone = '') => `<progress class="${tone}" value="${Math.min(value, max || 1)}" max="${max || 1}" aria-label="${html(label)}"></progress>`;
+const metric = (value, index) => Number.isFinite(value) ? number(value) + (index === 0 ? ' kcal' : ' g') : '—';
+const progress = (value, max, label, tone = '') => `<progress class="${tone}" ${Number.isFinite(value) ? `value="${Math.min(value, max || 1)}"` : 'value="0"'} max="${max || 1}" aria-label="${html(label)}"></progress>`;
 const dateText = (date) => dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long' });
 const routeActions = {};
 const formActions = {};
@@ -83,8 +83,8 @@ function nutrition(values, goals) {
   return `<div class="macro-grid">${macroKeys.map((key, index) => `<div class="macro"><span>${macroNames[index]}</span><strong>${metric(values[key], index)}</strong>${goals ? `<small>sur ${metric(goals[key], index)}</small>${progress(values[key], goals[key], macroNames[index], 'macro-' + index)}` : ''}</div>`).join('')}</div>`;
 }
 
-function chart(points, color, label, maximum = Math.max(1, ...points.map(([, value]) => value))) {
-  return `<div class="chart ${color}" role="group" aria-label="${html(label)}">${points.map(([text, value, selected]) => `<div class="chart-column"${selected ? ' aria-current="date"' : ''}><span>${number(value)}</span><div class="chart-track"><i style="--bar:${Math.min(100, 100 * value / maximum)}%"></i></div><small>${html(text)}</small></div>`).join('')}</div>`;
+function chart(points, color, label, maximum = Math.max(1, ...points.map(([, value]) => value).filter(Number.isFinite))) {
+  return `<div class="chart ${color}" role="group" aria-label="${html(label)}">${points.map(([text, value, selected]) => `<div class="chart-column"${selected ? ' aria-current="date"' : ''}><span>${number(value)}</span><div class="chart-track"><i style="--bar:${Number.isFinite(value) ? Math.min(100, 100 * value / maximum) : 0}%"></i></div><small>${html(text)}</small></div>`).join('')}</div>`;
 }
 
 function table(columns, rows, label) {
@@ -107,7 +107,7 @@ function pagination({ current, count }, target) {
 
 function recipeCard(recipe, returnTo = '', params = {}) {
   return `<a class="recipe-card" data-route href="${url(lifePath + 'recette.html', { ...params, id: recipe.id, ...(returnTo ? { from: returnTo } : {}) })}">
-    ${photo(recipe)}<div class="recipe-card-body"><span class="eyebrow">${html(recipe.category)}</span><h3>${html(recipe.name)}</h3><div class="recipe-meta"><span>${icon('clock')}${recipe.prep + recipe.cook} min</span><strong>${recipe.kcal} kcal</strong></div>
+    ${photo(recipe)}<div class="recipe-card-body"><span class="eyebrow">${html(recipe.category)}</span><h3>${html(recipe.name)}</h3><div class="recipe-meta"><span>${icon('clock')}${recipe.prep + recipe.cook} min</span><strong>${metric(recipe.kcal, 0)}</strong></div>
     <div class="recipe-macros">P ${number(recipe.protein)} g · G ${number(recipe.carbs)} g · L ${number(recipe.fat)} g</div></div></a>`;
 }
 
@@ -130,7 +130,7 @@ function confirmAction(title, message, action, label = 'Confirmer', destructive 
   modal(title, `<p>${html(message)}</p><div class="actions dialog-actions">${button('Annuler', 'close-dialog', { attrs: 'data-initial-focus' })}${button(label, 'confirm', { style: destructive ? 'danger' : 'primary' })}</div>`);
   routeActions.confirm = () => {
     closeModal();
-    action();
+    return action();
   };
 }
 
@@ -142,8 +142,8 @@ function toast(message) {
   toastTimeout = setTimeout(() => { region.innerHTML = ''; }, 4000);
 }
 
-function missing(label, target) {
-  return heading('Élément introuvable') + empty('Cet élément est indisponible', 'Ouvrez la liste pour retrouver les éléments disponibles.', link(label, target));
+function missing(title, message, label, target) {
+  return `<section class="panel empty"><h1>${html(title)}</h1><p>${html(message)}</p>${link(label, target, {}, 'primary')}</section>`;
 }
 
 function readForm(form) { return Object.fromEntries(new FormData(form)); }

@@ -8,7 +8,7 @@ Maquette frontend responsive en français. Ouvrez [index.html](index.html) pour 
 - [NutriAdmin](nutriadmin/index.html) pour le catalogue des aliments utilisés dans les recettes, les recettes et les utilisateurs.
 - [Planning](impression/planning.html), [journal](impression/journal.html) et [courses](impression/courses.html) pour l’impression A4. Les boutons d’impression des pages NutriLife ouvrent la période ou la liste sélectionnée.
 
-Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélectionné. Ajoutez un repas depuis la fiche de sa recette. La [liste de courses](nutrilife/courses.html) se remplit automatiquement à partir des ingrédients et des portions des repas prévus ce jour-là. Les articles ajoutés à la main restent dans la liste. Sur mobile, le bouton « Liste de courses » ouvre la liste en bas de l’écran.
+Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélectionné. Ajoutez un repas depuis la fiche de sa recette. La [liste de courses](nutrilife/courses.html) se remplit automatiquement à partir des ingrédients et des portions des repas prévus ce jour-là. Sur mobile, le bouton « Liste de courses » ouvre la liste en bas de l’écran.
 
 ## Structure
 
@@ -20,3 +20,5 @@ Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélection
 - [assets/js/app.js](assets/js/app.js) relie les écrans aux URL et aux événements.
 
 L’interface utilise HTML, CSS et JavaScript natif, avec des images et polices locales. Aucun outil de compilation, serveur, compte ou service externe n’est requis. Les formulaires, la connexion et les objectifs nutritionnels utilisent des scénarios de démonstration. Les licences des polices se trouvent dans [assets/fonts](assets/fonts).
+
+Les calories et macronutriments des recettes sont calculés par portion à partir des ingrédients. Pour un aliment mesuré en pièces ou en volume, renseignez le poids d’une pièce ou d’un millilitre dans sa fiche.
