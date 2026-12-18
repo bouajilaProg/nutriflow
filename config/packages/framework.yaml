@@ -1,3 +1,8 @@
 framework:
     secret: '%env(APP_SECRET)%'
     default_locale: fr
+    csrf_protection: true
+    session:
+        cookie_secure: auto
+        cookie_httponly: true
+        cookie_samesite: lax

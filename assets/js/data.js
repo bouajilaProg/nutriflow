@@ -98,7 +98,9 @@ const users = [
 ].map(([id, name, email, role, offset, active]) => ({ id, name, email, role, date: shiftDate(today, offset), active }));
 
 let sequence = 0;
-const makeId = () => 'demo-' + ++sequence;
+const makeId = () => document.querySelector('#workspace-session')
+  ? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  : 'demo-' + ++sequence;
 const entry = (date, slot, recipe, portions = 1) => ({ id: makeId(), date, slot, recipe, portions });
 
 const state = {

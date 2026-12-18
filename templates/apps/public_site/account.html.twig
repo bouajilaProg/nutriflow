@@ -1,0 +1,25 @@
+{% extends 'apps/public_site/layout.html.twig' %}
+{% set title = register ? 'Créer un compte' : 'Connexion' %}
+{% block title %}{{ title }} · NutriFlow{% endblock %}
+{% block content %}
+    <main class="auth-main public-width">
+        <section class="auth-card panel">
+            <header class="page-heading"><h1>{{ title }}</h1></header>
+            {% if error %}<p class="alert warning" role="alert">{{ error }}</p>{% endif %}
+            <form class="stack" method="post" action="{{ path(register ? 'register' : 'login') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(register ? 'register' : 'authenticate') }}">
+                {% if register %}
+                    <label class="field"><span>Nom complet</span><input name="name" value="{{ name }}" autocomplete="name" maxlength="80" required></label>
+                {% endif %}
+                <label class="field"><span>Adresse e-mail</span><input type="email" name="{{ register ? 'email' : '_username' }}" value="{{ email }}" autocomplete="email" required></label>
+                <label class="field"><span>Mot de passe</span><input type="password" name="{{ register ? 'password' : '_password' }}" autocomplete="{{ register ? 'new-password' : 'current-password' }}" required></label>
+                {% if register %}
+                    <label class="field"><span>Confirmer le mot de passe</span><input type="password" name="confirmation" autocomplete="new-password" required></label>
+                {% endif %}
+                <button class="button primary" type="submit">{{ register ? 'Créer mon compte' : 'Se connecter' }}</button>
+                <p class="auth-switch"><a href="{{ path(register ? 'login' : 'register') }}">{{ register ? 'Se connecter' : 'Créer un compte' }}</a></p>
+            </form>
+        </section>
+        <aside class="auth-photo"><img src="{{ app.request.basePath }}/assets/images/mechouia.webp" alt="Salade mechouia aux légumes grillés"></aside>
+    </main>
+{% endblock %}

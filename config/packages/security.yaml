@@ -1,0 +1,23 @@
+security:
+    password_hashers:
+        App\Modules\Accounts\Account: auto
+    providers:
+        accounts:
+            id: App\Modules\Accounts\AccountRepository
+    firewalls:
+        main:
+            lazy: true
+            provider: accounts
+            form_login:
+                login_path: login
+                check_path: login
+                enable_csrf: true
+                default_target_path: /nutrilife/index.html
+                always_use_default_target_path: true
+            logout:
+                path: logout
+                target: home
+                enable_csrf: true
+    access_control:
+        - { path: '^/nutriadmin(?:/|$)', roles: ROLE_ADMIN }
+        - { path: '^/(nutrilife|impression|api)(?:/|$)', roles: ROLE_USER }

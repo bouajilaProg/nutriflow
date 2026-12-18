@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ workspace }} · NutriFlow{% endblock %}
+{% block head %}
+    {% if create_transition|default(false) %}
+        <style id="admin-create-transition" media="screen and (width &lt; 768px) and (prefers-reduced-motion: no-preference)">@view-transition { navigation: auto; }</style>
+    {% endif %}
+    {% for script in ['data', 'ui', 'public', 'life', 'admin', 'workspace', 'app'] %}
+        <script defer src="{{ app.request.basePath }}/assets/js/{{ script }}.js"></script>
+    {% endfor %}
+{% endblock %}
+{% block body %}
+    <div id="app"></div>
+    <script id="workspace-session" type="application/json">{{ {
+        id: app.user.id,
+        name: app.user.name,
+        email: app.user.email,
+        administrator: is_granted('ROLE_ADMIN'),
+        api: path('api_workspace'),
+        token: csrf_token('workspace'),
+        sections: workspace_sections(app.user),
+        logout: path('logout'),
+        logoutToken: csrf_token('logout')
+    }|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+    <noscript><p>Activez JavaScript pour utiliser {{ workspace }}.</p></noscript>
+{% endblock %}

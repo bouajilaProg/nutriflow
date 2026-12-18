@@ -51,6 +51,8 @@ function readLocation() {
   return { path: Object.hasOwn(pages, path) ? path : 'index.html', params: target.searchParams };
 }
 
+const workspaceSession = typeof workspaceData === 'undefined' ? null : backendSession;
+
 let active = readLocation();
 let renderedPath;
 let keepDemoSession = false;
@@ -92,7 +94,7 @@ function restoreDemoSession() {
 }
 
 function prepareCreateNavigation() {
-  if (location.protocol === 'file:' || !saveDemoSession()) return false;
+  if (location.protocol === 'file:' || !workspaceSession && !saveDemoSession()) return false;
   if (!document.querySelector('#admin-create-transition')) {
     const style = document.createElement('style');
     style.id = 'admin-create-transition';
@@ -109,6 +111,12 @@ function browserAddress(target) {
 
 function go(path, params = {}, destination) {
   const target = destination || new URL(url(path, params));
+  const targetPath = localPath(target);
+  if (workspaceSession && (!targetPath.startsWith(lifePath) && !targetPath.startsWith(adminPath) && !targetPath.startsWith(printPath) ||
+      targetPath.startsWith(adminPath) && !workspaceSession.administrator)) {
+    workspacePending.then(() => location.assign(target));
+    return;
+  }
   const address = browserAddress(target);
   const changed = active.path !== localPath(target) || active.params.toString() !== target.searchParams.toString();
   if (changed) {
@@ -119,13 +127,16 @@ function go(path, params = {}, destination) {
 }
 
 function layout(body, title, section) {
-  const admin = active.path.startsWith(adminPath) || (active.path === lifePath + 'recette.html' && active.params.get('from') === 'admin');
+  const admin = active.path.startsWith(adminPath) || (active.path === lifePath + 'recette.html' && active.params.get('from') === 'admin' && (!workspaceSession || workspaceSession.administrator));
   const prefix = admin ? adminPath : lifePath;
   const name = admin ? 'NutriAdmin' : 'NutriLife';
   const nav = admin ? adminNavigation : lifeNavigation;
   const navSection = nav.flatMap(([, items]) => items).find(([slug]) => slug === section);
-  const profileName = admin ? record('users', 'sarra').name : state.profile.name;
-  const profileUrl = url(admin ? adminPath + 'utilisateur.html' : lifePath + 'profil.html', admin ? { id: 'sarra' } : {});
+  const profileName = workspaceSession ? state.profile.name : admin ? record('users', 'sarra').name : state.profile.name;
+  const logout = workspaceSession
+    ? `<form action="${html(workspaceSession.logout)}" method="post"><input type="hidden" name="_csrf_token" value="${html(workspaceSession.logoutToken)}"><button class="button plain" type="submit">${icon('logout')}Déconnexion</button></form>`
+    : `<a data-route href="${url('index.html')}">${icon('logout')}Déconnexion</a>`;
+  const profileUrl = url(admin ? adminPath + 'utilisateur.html' : lifePath + 'profil.html', admin ? { id: workspaceSession?.id || 'sarra' } : {});
   const switchUrl = url(admin ? lifePath + 'index.html' : adminPath + 'index.html');
   const switchLabel = admin ? 'Ouvrir NutriLife' : 'Ouvrir NutriAdmin';
   const crumbs = navSection && title !== navSection[1]
@@ -137,13 +148,13 @@ function layout(body, title, section) {
           <a data-route href="${profileUrl}">${icon('user')}Mon profil</a>
           ${admin ? '' : `<a data-route href="${url(lifePath + 'objectifs.html')}">${icon('target')}Objectifs nutritionnels</a>`}
           <a data-route href="${switchUrl}">${icon('open')}${switchLabel}</a>
-          <a data-route href="${url('index.html')}">${icon('logout')}Déconnexion</a>
+          ${logout}
         </div>
       </details></div>
     <div class="sidebar-menu" id="side-navigation"><nav class="navigation" aria-label="Navigation ${name}">
     ${nav.map(([label, items]) => `<div class="nav-group${label === 'Personnel' ? ' nav-personal' : ''}"><p>${label}</p>${items.map(([slug, text, symbol, short]) => `<a data-route href="${url(prefix + slug + '.html')}"
       ${slug === section ? 'class="active" aria-current="' + (active.path === prefix + slug + '.html' ? 'page' : 'location') + '"' : ''}>${icon(symbol)}${short ? `<span class="nav-full-label">${text}</span><span class="nav-short-label">${short}</span>` : text}</a>`).join('')}</div>`).join('')}
-      <div class="nav-group logout"><a data-route href="${url('index.html')}">${icon('logout')}Déconnexion</a></div>
+      <div class="nav-group logout">${logout}</div>
     </nav><div class="sidebar-bottom">
       <div class="workspace-switch"><a data-route href="${switchUrl}">${switchLabel}${icon('open')}</a></div>
       <a class="account-link" data-route href="${profileUrl}">${avatar(profileName)}<span><strong>${html(profileName)}</strong><small>${admin ? 'Administration' : 'Mon profil'}</small></span>${icon('right')}</a>
@@ -220,12 +231,19 @@ document.addEventListener('click', (event) => {
   const control = event.target.closest('[data-action]');
   if (control && routeActions[control.dataset.action]) {
     event.preventDefault();
-    routeActions[control.dataset.action](control);
+    const action = routeActions[control.dataset.action];
+    if (workspaceSession) workspaceAction(action, control);
+    else action(control);
     return;
   }
   const linkElement = event.target.closest('a[data-route]');
   if (linkElement && event.button === 0 && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
-    if (linkElement.matches('.admin-create-link') && mobileCreate.matches && prepareCreateNavigation()) return;
+    if (linkElement.matches('.admin-create-link') && mobileCreate.matches && prepareCreateNavigation()) {
+      if (!workspaceSession) return;
+      event.preventDefault();
+      workspacePending.then(() => location.assign(linkElement.href));
+      return;
+    }
     event.preventDefault();
     go(null, null, new URL(linkElement.href));
     return;
@@ -252,7 +270,11 @@ document.addEventListener('input', ({ target }) => {
 
 document.addEventListener('change', ({ target }) => {
   if (!target.matches('input[type="search"]')) updateFilter(target);
-  if (target.dataset.change) changeActions[target.dataset.change]?.(target);
+  const action = changeActions[target.dataset.change];
+  if (action) {
+    if (workspaceSession) workspaceAction(action, target);
+    else action(target);
+  }
 });
 
 document.addEventListener('submit', (event) => {
@@ -260,7 +282,9 @@ document.addEventListener('submit', (event) => {
   const action = formActions[form.dataset.form];
   if (!action) return;
   event.preventDefault();
-  if (validateForm(form)) action(form, event.submitter);
+  if (!validateForm(form)) return;
+  if (workspaceSession) workspaceAction(action, form, event.submitter);
+  else action(form, event.submitter);
 });
 
 document.querySelector('#dialog').addEventListener('close', () => {
@@ -286,7 +310,9 @@ window.addEventListener('pageshow', ({ persisted }) => {
   }
 });
 
-if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+if (workspaceSession) {
+  hydrateWorkspace();
+} else if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
   try { sessionStorage.removeItem(demoSessionKey); } catch { /* Storage may be unavailable. */ }
 } else {
   restoreDemoSession();
