@@ -1,0 +1,506 @@
+{
+  "foods": [
+    {
+      "id": "chicken",
+      "name": "Poulet",
+      "kcal": 165,
+      "protein": 31,
+      "carbs": 0,
+      "fat": 3.6,
+      "allergens": [],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de poulet."
+    },
+    {
+      "id": "couscous",
+      "name": "Semoule de couscous",
+      "kcal": 364,
+      "protein": 12,
+      "carbs": 73,
+      "fat": 1.5,
+      "allergens": [
+        "Gluten"
+      ],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de semoule de couscous."
+    },
+    {
+      "id": "chickpeas",
+      "name": "Pois chiches cuits",
+      "kcal": 164,
+      "protein": 8.9,
+      "carbs": 27.4,
+      "fat": 2.6,
+      "allergens": [],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de pois chiches cuits."
+    },
+    {
+      "id": "egg",
+      "name": "Œuf",
+      "kcal": 143,
+      "protein": 12.6,
+      "carbs": 0.7,
+      "fat": 9.5,
+      "allergens": [
+        "Œuf"
+      ],
+      "unit": "pièce",
+      "description": "Valeurs nutritionnelles pour 100 g de œuf."
+    },
+    {
+      "id": "tuna",
+      "name": "Thon au naturel",
+      "kcal": 116,
+      "protein": 26,
+      "carbs": 0,
+      "fat": 0.8,
+      "allergens": [
+        "Poisson"
+      ],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de thon au naturel."
+    },
+    {
+      "id": "bread",
+      "name": "Pain de blé",
+      "kcal": 265,
+      "protein": 9,
+      "carbs": 49,
+      "fat": 3.2,
+      "allergens": [
+        "Gluten"
+      ],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de pain de blé."
+    },
+    {
+      "id": "pepper",
+      "name": "Poivron vert",
+      "kcal": 20,
+      "protein": 0.9,
+      "carbs": 4.6,
+      "fat": 0.2,
+      "allergens": [],
+      "unit": "pièce",
+      "description": "Valeurs nutritionnelles pour 100 g de poivron vert."
+    },
+    {
+      "id": "tomato",
+      "name": "Tomate",
+      "kcal": 18,
+      "protein": 0.9,
+      "carbs": 3.9,
+      "fat": 0.2,
+      "allergens": [],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de tomate."
+    },
+    {
+      "id": "merguez",
+      "name": "Merguez",
+      "kcal": 300,
+      "protein": 16,
+      "carbs": 2,
+      "fat": 25,
+      "allergens": [],
+      "unit": "pièce",
+      "description": "Valeurs nutritionnelles pour 100 g de merguez."
+    },
+    {
+      "id": "pastry",
+      "name": "Feuille de malsouka",
+      "kcal": 300,
+      "protein": 8,
+      "carbs": 55,
+      "fat": 5,
+      "allergens": [
+        "Gluten"
+      ],
+      "unit": "pièce",
+      "description": "Valeurs nutritionnelles pour 100 g de feuille de malsouka."
+    },
+    {
+      "id": "flour",
+      "name": "Farine de blé",
+      "kcal": 364,
+      "protein": 10,
+      "carbs": 76,
+      "fat": 1,
+      "allergens": [
+        "Gluten"
+      ],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de farine de blé."
+    },
+    {
+      "id": "oil",
+      "name": "Huile d’olive",
+      "kcal": 884,
+      "protein": 0,
+      "carbs": 0,
+      "fat": 100,
+      "allergens": [],
+      "unit": "ml",
+      "description": "Valeurs nutritionnelles pour 100 g de huile d’olive."
+    },
+    {
+      "id": "carrot",
+      "name": "Carotte",
+      "kcal": 41,
+      "protein": 0.9,
+      "carbs": 9.6,
+      "fat": 0.2,
+      "allergens": [],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de carotte."
+    },
+    {
+      "id": "zucchini",
+      "name": "Courgette",
+      "kcal": 17,
+      "protein": 1.2,
+      "carbs": 3.1,
+      "fat": 0.3,
+      "allergens": [],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de courgette."
+    },
+    {
+      "id": "yogurt",
+      "name": "Yaourt nature",
+      "kcal": 62,
+      "protein": 4,
+      "carbs": 5,
+      "fat": 3,
+      "allergens": [
+        "Lait"
+      ],
+      "unit": "g",
+      "description": "Valeurs nutritionnelles pour 100 g de yaourt nature."
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "kcal": 47,
+      "protein": 0.9,
+      "carbs": 12,
+      "fat": 0.1,
+      "allergens": [],
+      "unit": "pièce",
+      "description": "Valeurs nutritionnelles pour 100 g de orange."
+    },
+    {
+      "id": "date-fruit",
+      "name": "Datte Deglet Nour",
+      "kcal": 282,
+      "protein": 2,
+      "carbs": 75,
+      "fat": 0.4,
+      "allergens": [],
+      "unit": "g",
+      "description": "Datte séchée dénoyautée."
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin moulu",
+      "kcal": 375,
+      "protein": 18,
+      "carbs": 44,
+      "fat": 22,
+      "allergens": [],
+      "unit": "c. à café",
+      "description": "Épice moulue."
+    }
+  ],
+  "recipes": [
+    {
+      "id": "couscous",
+      "name": "Couscous tunisien au poulet",
+      "description": "Semoule légère, poulet mijoté et légumes dans une sauce à la harissa.",
+      "category": "Plat principal",
+      "prep": 25,
+      "cook": 40,
+      "servings": 1,
+      "published": true,
+      "image": "couscous.webp",
+      "kcal": 620,
+      "protein": 38,
+      "carbs": 78,
+      "fat": 17,
+      "items": [
+        {
+          "ingredient": "couscous",
+          "qty": 80,
+          "unit": "g"
+        },
+        {
+          "ingredient": "chicken",
+          "qty": 150,
+          "unit": "g"
+        },
+        {
+          "ingredient": "carrot",
+          "qty": 80,
+          "unit": "g"
+        },
+        {
+          "ingredient": "zucchini",
+          "qty": 90,
+          "unit": "g"
+        },
+        {
+          "ingredient": "chickpeas",
+          "qty": 50,
+          "unit": "g"
+        },
+        {
+          "ingredient": "oil",
+          "qty": 10,
+          "unit": "ml"
+        }
+      ],
+      "steps": [
+        "Faire revenir le poulet avec du concentré de tomates, de la harissa et du tabil.",
+        "Ajouter de l’eau, les pois chiches et les légumes. Laisser mijoter jusqu’à cuisson du poulet.",
+        "Cuire la semoule à la vapeur et servir avec le poulet, les légumes et la sauce."
+      ]
+    },
+    {
+      "id": "lablabi",
+      "name": "Lablabi au cumin",
+      "description": "Un bol de pois chiches, de pain et d’œuf, relevé au cumin et au citron.",
+      "category": "Petit-déjeuner",
+      "prep": 10,
+      "cook": 25,
+      "servings": 1,
+      "published": true,
+      "image": "lablabi.webp",
+      "kcal": 500,
+      "protein": 23,
+      "carbs": 64,
+      "fat": 18,
+      "items": [
+        {
+          "ingredient": "chickpeas",
+          "qty": 160,
+          "unit": "g"
+        },
+        {
+          "ingredient": "bread",
+          "qty": 60,
+          "unit": "g"
+        },
+        {
+          "ingredient": "egg",
+          "qty": 1,
+          "unit": "pièce"
+        },
+        {
+          "ingredient": "oil",
+          "qty": 8,
+          "unit": "ml"
+        }
+      ],
+      "steps": [
+        "Réchauffer les pois chiches dans leur bouillon avec de l’ail et du cumin.",
+        "Disposer le pain en morceaux dans un bol et verser le bouillon.",
+        "Ajouter l’œuf cuit, la harissa et un filet de citron."
+      ]
+    },
+    {
+      "id": "ojja",
+      "name": "Ojja merguez",
+      "description": "Des œufs cuits dans une sauce de tomates et de poivrons avec des merguez.",
+      "category": "Plat principal",
+      "prep": 10,
+      "cook": 20,
+      "servings": 1,
+      "published": true,
+      "image": "ojja.webp",
+      "kcal": 540,
+      "protein": 29,
+      "carbs": 18,
+      "fat": 40,
+      "items": [
+        {
+          "ingredient": "merguez",
+          "qty": 2,
+          "unit": "pièce"
+        },
+        {
+          "ingredient": "egg",
+          "qty": 2,
+          "unit": "pièce"
+        },
+        {
+          "ingredient": "tomato",
+          "qty": 250,
+          "unit": "g"
+        },
+        {
+          "ingredient": "pepper",
+          "qty": 1,
+          "unit": "pièce"
+        }
+      ],
+      "steps": [
+        "Faire dorer les merguez dans une poêle.",
+        "Ajouter les poivrons, les tomates, l’ail et la harissa, puis faire réduire.",
+        "Casser les œufs dans la sauce et couvrir jusqu’à cuisson."
+      ]
+    },
+    {
+      "id": "brik",
+      "name": "Brik au thon et à l’œuf",
+      "description": "Une feuille de malsouka croustillante garnie de thon, persil et œuf.",
+      "category": "Entrée",
+      "prep": 12,
+      "cook": 8,
+      "servings": 1,
+      "published": true,
+      "image": "brik.webp",
+      "kcal": 310,
+      "protein": 21,
+      "carbs": 25,
+      "fat": 14,
+      "items": [
+        {
+          "ingredient": "pastry",
+          "qty": 1,
+          "unit": "pièce"
+        },
+        {
+          "ingredient": "tuna",
+          "qty": 40,
+          "unit": "g"
+        },
+        {
+          "ingredient": "egg",
+          "qty": 1,
+          "unit": "pièce"
+        },
+        {
+          "ingredient": "oil",
+          "qty": 10,
+          "unit": "ml"
+        }
+      ],
+      "steps": [
+        "Déposer le thon et le persil sur la feuille, puis ajouter l’œuf.",
+        "Replier la feuille en triangle et la faire frire jusqu’à ce qu’elle soit dorée.",
+        "Égoutter et servir avec du citron."
+      ]
+    },
+    {
+      "id": "mechouia",
+      "name": "Slata mechouia",
+      "description": "Une salade de légumes grillés, garnie de thon, d’œuf et d’olives.",
+      "category": "Entrée",
+      "prep": 15,
+      "cook": 20,
+      "servings": 1,
+      "published": true,
+      "image": "mechouia.webp",
+      "kcal": 230,
+      "protein": 14,
+      "carbs": 15,
+      "fat": 13,
+      "items": [
+        {
+          "ingredient": "pepper",
+          "qty": 1,
+          "unit": "pièce"
+        },
+        {
+          "ingredient": "tomato",
+          "qty": 100,
+          "unit": "g"
+        },
+        {
+          "ingredient": "tuna",
+          "qty": 30,
+          "unit": "g"
+        },
+        {
+          "ingredient": "egg",
+          "qty": 0.5,
+          "unit": "pièce"
+        },
+        {
+          "ingredient": "oil",
+          "qty": 10,
+          "unit": "ml"
+        }
+      ],
+      "steps": [
+        "Griller le poivron, la tomate et l’ail, puis les laisser tiédir.",
+        "Peler les légumes et les hacher grossièrement.",
+        "Assaisonner avec l’huile d’olive et garnir de thon, d’œuf et d’olives."
+      ]
+    },
+    {
+      "id": "tabouna",
+      "name": "Pain tabouna",
+      "description": "Un pain tunisien à la semoule fine, parfumé aux graines de nigelle.",
+      "category": "Accompagnement",
+      "prep": 65,
+      "cook": 25,
+      "servings": 1,
+      "published": true,
+      "image": "tabouna.webp",
+      "kcal": 180,
+      "protein": 6,
+      "carbs": 35,
+      "fat": 2,
+      "items": [
+        {
+          "ingredient": "flour",
+          "qty": 45,
+          "unit": "g"
+        },
+        {
+          "ingredient": "couscous",
+          "qty": 15,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        "Mélanger farine, semoule, levure et sel, puis ajouter progressivement l’eau.",
+        "Pétrir, couvrir et laisser lever. Former une galette et ajouter les graines de nigelle.",
+        "Cuire au four chaud jusqu’à ce que la croûte soit dorée."
+      ]
+    },
+    {
+      "id": "yogurt-orange",
+      "name": "Yaourt et orange à la fleur d’oranger",
+      "description": "Un petit-déjeuner frais avec des quartiers d’orange et du yaourt nature.",
+      "category": "Petit-déjeuner",
+      "prep": 8,
+      "cook": 0,
+      "servings": 1,
+      "published": false,
+      "image": "",
+      "kcal": 160,
+      "protein": 7,
+      "carbs": 24,
+      "fat": 4,
+      "items": [
+        {
+          "ingredient": "yogurt",
+          "qty": 125,
+          "unit": "g"
+        },
+        {
+          "ingredient": "orange",
+          "qty": 1,
+          "unit": "pièce"
+        }
+      ],
+      "steps": [
+        "Peler l’orange et la couper en quartiers.",
+        "Servir sur le yaourt avec quelques gouttes d’eau de fleur d’oranger."
+      ]
+    }
+  ]
+}
