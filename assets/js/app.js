@@ -1,7 +1,7 @@
 const lifeNavigation = [
   ['Espace de travail', [
-    ['index','Tableau de bord','dashboard','Accueil'], ['recettes','Recettes','book'], ['planning','Planificateur','calendar','Planning'],
-    ['journal','Journal alimentaire','journal','Journal'], ['courses','Listes de courses','basket','Courses'],
+    ['index','Tableau de bord','dashboard','Accueil'], ['recettes','Recettes','book'], ['planning','Planning et journal','calendar','Repas'],
+    ['courses','Listes de courses','basket','Courses'],
   ]],
   ['Personnel', [['objectifs','Objectifs nutritionnels','target'], ['profil','Mon profil','user']]],
 ];
@@ -17,8 +17,7 @@ const pages = {
   [lifePath + 'index.html']: ['Tableau de bord', lifeDashboard, 'index'],
   [lifePath + 'recettes.html']: ['Recettes', cataloguePage, 'recettes'],
   [lifePath + 'recette.html']: ['Fiche recette', recipePage, 'recettes'],
-  [lifePath + 'planning.html']: ['Planificateur', plannerPage, 'planning'],
-  [lifePath + 'journal.html']: ['Journal alimentaire', journalPage, 'journal'],
+  [lifePath + 'planning.html']: ['Planning et journal', plannerPage, 'planning'],
   [lifePath + 'courses.html']: ['Listes de courses', listsPage, 'courses'],
   [lifePath + 'liste.html']: ['Liste de courses', listPage, 'courses'],
   [lifePath + 'objectifs.html']: ['Objectifs nutritionnels', goalsPage, 'objectifs'],
@@ -45,8 +44,14 @@ function localPath(target) {
   return relative.endsWith('/') || !relative ? relative + 'index.html' : relative;
 }
 
+function mealPageAddress(target) {
+  if (localPath(target) !== lifePath + 'journal.html') return target;
+  target.searchParams.set('view', 'consumed');
+  return new URL(url(lifePath + 'planning.html', Object.fromEntries(target.searchParams)));
+}
+
 function readLocation() {
-  const target = location.hash.startsWith('#/') ? new URL(location.hash.slice(2), root) : new URL(location.href);
+  const target = mealPageAddress(location.hash.startsWith('#/') ? new URL(location.hash.slice(2), root) : new URL(location.href));
   const path = localPath(target);
   return { path: Object.hasOwn(pages, path) ? path : 'index.html', params: target.searchParams };
 }
@@ -106,7 +111,7 @@ function browserAddress(target) {
 }
 
 function go(path, params = {}, destination) {
-  const target = destination || new URL(url(path, params));
+  const target = mealPageAddress(destination || new URL(url(path, params)));
   const targetPath = localPath(target);
   const adminTarget = targetPath.startsWith(adminPath) ||
     (targetPath === lifePath + 'recette.html' && target.searchParams.get('from') === 'admin' && workspaceSession?.administrator);
@@ -209,12 +214,6 @@ function render(navigate = false) {
   } else if (action) {
     const replacement = [...app.querySelectorAll('[data-action]')].find((element) => element.dataset.action === action && element.dataset.id === id);
     replacement?.focus({ preventScroll: true });
-  }
-
-  if (active.path === lifePath + 'journal.html' && active.params.has('add')) {
-    active.params.delete('add');
-    history.replaceState(null, '', browserAddress(new URL(url(active.path, Object.fromEntries(active.params)))));
-    openMeal({ kind: 'journal', date: validDate(active.params.get('date')) });
   }
 }
 

@@ -28,20 +28,25 @@ abstract class MealSection extends PersonalSection
             $meal = Input::object($item);
             $id = Input::id($meal['id'] ?? null);
             $recipe = Input::id($meal['recipe'] ?? null);
-            if (isset($result[$id]) || !isset($recipes[$recipe]) || !$recipes[$recipe] && ($oldMeals[$id] ?? null) !== $recipe) {
+            if (isset($result[$id]) || !isset($recipes[$recipe])) {
                 throw new InvalidPayload('Repas ou recette indisponible.');
             }
             $portions = Input::decimal($meal['portions'] ?? null, 0.5, 100);
             if (floor($portions * 2) !== $portions * 2) {
                 throw new InvalidPayload('Les portions sont choisies par demi-portion.');
             }
-            $result[$id] = [
+            $normalized = [
                 'id' => $id,
                 'date' => Input::date($meal['date'] ?? null),
                 'slot' => Input::choice($meal['slot'] ?? null, ['Petit-déjeuner', 'Déjeuner', 'Dîner', 'Collation']),
                 'recipe' => $recipe,
                 'portions' => $portions,
-            ] + $this->link($meal, $account);
+            ];
+            $link = $this->link($normalized + $meal, $account);
+            if (!$recipes[$recipe] && ($oldMeals[$id] ?? null) !== $recipe && !isset($link['planId'])) {
+                throw new InvalidPayload('Repas ou recette indisponible.');
+            }
+            $result[$id] = $normalized + $link;
         }
 
         return array_values($result);
