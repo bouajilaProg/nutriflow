@@ -1,0 +1,11 @@
+{% extends 'apps/public_site/layout.html.twig' %}
+{% block title %}{{ title }} · NutriFlow{% endblock %}
+{% block content %}
+    <main class="public-width landing-section" id="main">
+        <section class="panel empty">
+            <h1>{{ title }}</h1>
+            <p>{{ message }}</p>
+            <a class="button primary" href="{{ back ?? (app.user ? path('workspace_entry') : path('home')) }}">{{ back ? 'Retour à la liste' : 'Retour à l’accueil' }}</a>
+        </section>
+    </main>
+{% endblock %}

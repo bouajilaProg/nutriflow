@@ -25,7 +25,7 @@ function dashboardOverview(date) {
   const linkedIds = new Set([...linked.values()].map((meal) => meal.id));
   const otherMeals = consumed.filter((meal) => !linkedIds.has(meal.id));
   const values = totals(consumed);
-  const ratio = Math.min(100, 100 * values.kcal / state.goals.kcal);
+  const ratio = Number.isFinite(values.kcal) ? Math.min(100, 100 * values.kcal / state.goals.kcal) : 0;
   const weekly = Array.from({ length: 7 }, (_, index) => {
     const day = shiftDate(week, index);
     const daily = state.journal.filter((meal) => meal.date === day);
@@ -48,7 +48,7 @@ function dashboardOverview(date) {
         }).join('') : '<p>Aucun repas prévu pour ce jour.</p>'}</div>
         ${otherMeals.length ? `<div><h3>Autres repas consommés</h3>${otherMeals.map((meal) => mealRow(meal)).join('')}</div>` : ''}
       </div></section>
-    <section class="panel dashboard-chart">${sectionHead('Calories de la semaine', weekLabel(week))}${chart(weekly, 'green-chart', 'Apports caloriques sur sept jours, en kcal', Math.max(2200, ...weekly.map(([, value]) => value)))}</section>
+    <section class="panel dashboard-chart">${sectionHead('Calories de la semaine', weekLabel(week))}${chart(weekly, 'green-chart', 'Apports caloriques sur sept jours, en kcal', Math.max(2200, ...weekly.map(([, value]) => value).filter(Number.isFinite)))}</section>
   </div>`;
 }
 
@@ -115,7 +115,7 @@ routeActions['reset-catalogue'] = () => {
 function recipePage(params) {
   const fromAdmin = params.get('from') === 'admin' && (!workspaceSession || workspaceSession.administrator);
   const recipe = record('recipes', params.get('id') || 'couscous');
-  if (!recipe) return missing('Retour aux recettes', fromAdmin ? adminPath + 'recettes.html' : lifePath + 'recettes.html');
+  if (!recipe) return missing('Recette introuvable', 'Cette recette a disparu du menu.', 'Retour aux recettes', fromAdmin ? adminPath + 'recettes.html' : lifePath + 'recettes.html');
   const allergy = recipeAllergens(recipe);
   const comments = state.comments[recipe.id] || [];
   const servings = servingSelections.get(recipe.id) || recipe.servings;
@@ -126,7 +126,7 @@ function recipePage(params) {
     <section class="recipe-banner">${photo(recipe)}<div>${badge(recipe.category)}${heading(recipe.name, recipe.description)}
     <div class="recipe-times"><span>${icon('clock')} Préparation <strong>${recipe.prep} min</strong></span><span>${icon('clock')} Cuisson <strong>${recipe.cook} min</strong></span></div>
     <div class="actions">${actions}</div></div></section>
-    <section class="panel spaced">${sectionHead('Nutrition par portion')}${nutrition(recipe)}</section>
+    <section class="panel spaced">${sectionHead('Nutrition par portion')}${Number.isFinite(recipe.kcal) ? nutrition(recipe) : '<p>Le poids de référence d’un ingrédient manque pour calculer la nutrition.</p>'}</section>
     <div class="detail-grid spaced"><section class="panel">${sectionHead('Ingrédients')}${portionField('Nombre de portions', 'servings', servings, 'data-input="servings" aria-controls="recipe-items recipe-portion-nutrition"')}
     <div id="recipe-portion-nutrition" class="portion-nutrition" aria-live="polite">${portionNutrition(recipe, servings)}</div>
     <ul class="ingredient-lines" id="recipe-items">${recipeQuantities(recipe, servings)}</ul>
@@ -184,13 +184,19 @@ routeActions.comment = ({ dataset }) => {
   const rating = comment?.rating || 0;
   modal(comment ? 'Modifier le commentaire' : 'Ajouter un commentaire', `<form class="stack" data-form="comment" data-recipe="${dataset.recipe}" data-id="${comment?.id || ''}">
     <fieldset class="rating-field"><legend>Note sur 5</legend>
-      <div class="rating-picker">${Array.from({ length: 5 }, (_, index) => {
-        const star = index + 1;
-        const choices = index ? [star - 0.5, star] : [star];
-        return `<span class="rating-star"><span class="rating-stars" aria-hidden="true" style="--rating:${Math.max(0, Math.min(1, rating - index)) * 100}%">★</span>
-          <span class="rating-choices">${choices.map((value) => `<input type="radio" name="rating" value="${value}" aria-label="${number(value)} sur 5 étoiles"
-            required data-change="comment-rating" ${value === rating ? 'checked' : ''} ${value === (rating || 1) ? 'data-initial-focus' : ''}>`).join('')}</span></span>`;
-      }).join('')}<span class="rating-value" aria-hidden="true">${rating ? number(rating) : '—'} / 5</span></div></fieldset>
+      ${rating % 1 ? `<input type="radio" name="rating" value="${rating}" checked hidden>` : ''}
+      <div class="rating-picker">
+        ${Array.from({ length: 5 }, (_, index) => {
+          const star = index + 1;
+          return `<label class="rating-star">
+            <input type="radio" name="rating" value="${star}" aria-label="${star} sur 5" required data-change="comment-rating"
+              ${star === rating ? 'checked data-initial-focus' : ''} ${star === 1 && (!rating || rating % 1) ? 'data-initial-focus' : ''}>
+            <span class="rating-stars" aria-hidden="true" style="--rating:${Math.max(0, Math.min(1, rating - index)) * 100}%">★</span>
+          </label>`;
+        }).join('')}
+      </div>
+      <output class="rating-value" aria-live="polite">${rating ? number(rating) + ' / 5' : 'Choisissez une note'}</output>
+    </fieldset>
     ${field('Votre commentaire', textarea('text', comment?.text, 'required maxlength="500" rows="4"'))}
     <div class="actions dialog-actions">${button('Annuler', 'close-dialog')}${submit('Enregistrer')}</div></form>`);
 };
@@ -330,7 +336,7 @@ function listPage(params) {
   const id = params.get('id');
   if (!id) return listsPage(params);
   const list = shoppingListById(id);
-  if (!list) return missing('Retour aux listes', lifePath + 'courses.html');
+  if (!list) return missing('Liste de courses introuvable', 'Cette liste a disparu du panier.', 'Retour aux listes', lifePath + 'courses.html');
   if (list.day) return listsPage(new URLSearchParams({ date: list.day }));
   return `<div class="back-link">${link('Toutes les listes', lifePath + 'courses.html', {}, 'plain', 'left')}</div>
     ${heading(list.name, 'Semaine du ' + shoppingPeriod(list), link('Imprimer', printPath + 'courses.html', { id: list.id }, 'secondary', 'print'))}
@@ -340,7 +346,7 @@ function listPage(params) {
 function shoppingChecklist(list, title) {
   return `<section class="panel spaced">${sectionHead(title)}<div id="shopping-progress">${list.items.length ? listProgress(list) : ''}</div>
     <div class="shopping-lines">${list.items.map((item) => `<label class="check shopping-line"><input type="checkbox" ${item.done ? 'checked' : ''} data-change="shopping" data-id="${item.id}" data-list="${list.id}"><span>${html(item.name)}</span><strong>${number(item.qty)} ${html(item.unit)}</strong></label>`).join('')
-    || '<p>Aucun article pour le moment.</p>'}</div></section>`;
+    || '<p>Les ingrédients s’ajoutent automatiquement lorsque vous planifiez une recette.</p>'}</div></section>`;
 }
 
 changeActions.shopping = (control) => {
@@ -361,29 +367,25 @@ function goalsPage() {
     <form class="detail-grid" data-form="goals" novalidate><section class="panel stack">${sectionHead('Votre profil d’activité')}
       <div class="form-grid three-fields">${physicalFields(goals)}</div>
       ${field('Niveau d’activité', select('activity', activityLevels, goals.activity))}
-      <fieldset><legend>Objectif</legend><div class="choices">${objectives.map((objective) => `<label class="check"><input type="radio" name="objective" value="${html(objective)}" ${goals.objective === objective ? 'checked' : ''}>${html(objective)}</label>`).join('')}</div></fieldset>
-      <div class="actions">${button('Calculer les objectifs', 'mock-goals')}</div>
+      <fieldset><legend>Objectif</legend><div class="choices">${objectives.map((objective) => `<label class="check"><input type="radio" name="objective" data-change="goal-targets" value="${html(objective)}" ${goals.objective === objective ? 'checked' : ''}>${html(objective)}</label>`).join('')}</div></fieldset>
       <div id="goal-result" class="goal-result" role="status"></div></section>
-    <section class="panel stack">${sectionHead('Cibles quotidiennes', 'Les résultats du calcul sont des valeurs de démonstration.')}
+    <section class="panel stack">${sectionHead('Cibles quotidiennes', 'Les cibles de démonstration se remplissent selon l’objectif choisi. Vous pouvez les ajuster.')}
       <div class="form-grid">${macroKeys.map((key, index) => field(macroNames[index] + (index ? ' (g)' : ' (kcal)'), numeric(key, goals[key], 1))).join('')}</div>
       <div class="actions">${submit('Enregistrer les objectifs')}</div></section></form>`;
 }
 
-routeActions['mock-goals'] = async (control) => {
+changeActions['goal-targets'] = async (control) => {
   const form = control.form;
-  const fields = ['weight', 'height', 'age'];
-  const invalid = fields.map((name) => form.elements[name]).find((item) => !item.checkValidity());
-  if (invalid) {
-    validateForm(form);
-    return;
-  }
-  const objective = new FormData(form).get('objective');
-  const mock = workspaceSession
-    ? await fetch(root + 'api/nutrition/targets?' + new URLSearchParams({ objective })).then((response) => response.json())
+  const objective = control.value;
+  const suggested = workspaceSession
+    ? await fetch(root + 'api/nutrition/targets?' + new URLSearchParams({ objective })).then((response) => {
+      if (!response.ok) throw new Error('Cibles indisponibles.');
+      return response.json();
+    })
     : mockTargets[objectives.indexOf(objective)];
-  for (const key of macroKeys) form.elements[key].value = mock[key];
-  validateForm(form);
-  document.querySelector('#goal-result').innerHTML = `<h3>Vos objectifs quotidiens calculés</h3>${nutrition(mock)}`;
+  if (!control.checked || !form.isConnected) return;
+  for (const key of macroKeys) form.elements[key].value = suggested[key];
+  form.querySelector('#goal-result').textContent = 'Cibles mises à jour.';
 };
 
 formActions.goals = (form) => {
@@ -503,7 +505,7 @@ function dailyShoppingList(date) {
   let list = state.lists.find((item) => item.day === date);
   if (!list) {
     list = { id: 'jour-' + date, name: 'Courses du ' + dateLabel(date, { day: 'numeric', month: 'long' }),
-      date: today, week: monday(date), day: date, items: [], excluded: new Set() };
+      date: today, week: monday(date), day: date, items: [] };
     state.lists.unshift(list);
   }
   syncDailyShopping(list);
@@ -713,15 +715,10 @@ function plannerShoppingBody(list) {
   return `${shoppingDayStrip({ week: list.week, date: list.day }, 'planner-shopping-day')}
     <p class="planner-shopping-date">${dateText(list.day)}</p>
     ${list.items.length ? listProgress(list) : ''}
-    <div class="planner-shopping-actions">
-      ${button('Ajouter un article', 'planner-edit-item', { style: 'primary', symbol: 'plus' })}
-    </div>
     ${list.items.length ? `<ul class="planner-shopping-items">${list.items.map((item) => `<li class="planner-shopping-item ${item.done ? 'is-done' : ''}">
       <label class="check"><input type="checkbox" data-change="planner-shopping-check" data-id="${item.id}" ${item.done ? 'checked' : ''}>
-        <span><strong>${html(item.name)}</strong><small>${number(item.qty)} ${html(item.unit)}</small></span></label>
-      <div class="planner-row-actions">${iconButton('Modifier : ' + item.name, 'planner-edit-item', 'edit', `data-id="${item.id}"`)}
-        ${iconButton('Retirer : ' + item.name, 'planner-remove-item', 'trash', `data-id="${item.id}"`)}</div></li>`).join('')}</ul>`
-      : '<p class="planner-shopping-empty">Aucun article pour le moment.</p>'}
+        <span><strong>${html(item.name)}</strong><small>${number(item.qty)} ${html(item.unit)}</small></span></label></li>`).join('')}</ul>`
+      : '<p class="planner-shopping-empty">Les ingrédients s’ajoutent automatiquement lorsque vous planifiez une recette.</p>'}
     ${link('Ouvrir la liste complète', lifePath + 'courses.html', { date: list.day }, 'plain planner-list-link', 'open')}`;
 }
 
@@ -757,10 +754,6 @@ function plannerItemKey({ name, unit }) {
   return name.trim().replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase('fr') + '/' + unit;
 }
 
-function updateItemQuantity(item) {
-  item.qty = item.override ? item.manualQty : (item.manualQty || 0) + (item.importedQty || 0);
-}
-
 function syncDailyShopping(list) {
   const planned = shoppingItems(state.plan.filter((meal) => meal.date === list.day));
   const plannedByKey = new Map();
@@ -770,19 +763,16 @@ function syncDailyShopping(list) {
     if (existing) existing.qty += ingredient.qty;
     else plannedByKey.set(key, ingredient);
   }
-  for (const key of list.excluded) {
-    if (!plannedByKey.delete(key)) list.excluded.delete(key);
-  }
-  for (const item of list.items) {
+  list.items = list.items.flatMap((item) => {
     const key = plannerItemKey(item);
-    item.importedQty = plannedByKey.get(key)?.qty || 0;
+    const ingredient = plannedByKey.get(key);
+    if (!ingredient) return [];
     plannedByKey.delete(key);
-  }
-  list.items = list.items.filter((item) => item.manualQty || item.importedQty);
+    return [{ ...ingredient, id: item.id, done: item.done }];
+  });
   for (const ingredient of plannedByKey.values()) {
-    list.items.push({ ...ingredient, id: makeId(), done: false, importedQty: ingredient.qty });
+    list.items.push({ ...ingredient, id: makeId(), done: false });
   }
-  list.items.forEach(updateItemQuantity);
 }
 
 changeActions['planner-shopping-check'] = (control) => {
@@ -796,62 +786,4 @@ changeActions['planner-shopping-check'] = (control) => {
     checkbox.closest('.planner-shopping-item').classList.toggle('is-done', item.done);
     region.querySelector('.list-progress').outerHTML = listProgress(list);
   }
-};
-
-routeActions['planner-edit-item'] = ({ dataset }) => {
-  const list = dailyShoppingList(plannerSelection().date);
-  const item = findById(list.items, dataset.id);
-  modal(item ? 'Modifier l’article' : 'Ajouter un article', `<form class="stack" data-form="planner-item" data-id="${item?.id || ''}" novalidate>
-    ${field('Nom de l’article', input('name', item?.name, 'required maxlength="80" placeholder="Ex. tomates" data-initial-focus'))}
-    <div class="form-grid">${field('Quantité', numeric('qty', item ? round(item.qty) : 1, 0.1, 100000))}
-      ${field('Unité', select('unit', units, item?.unit || 'pièce'))}</div>
-    <div class="actions dialog-actions">${button('Annuler', 'close-dialog')}${submit(item ? 'Enregistrer' : 'Ajouter')}</div></form>`);
-};
-
-formActions['planner-item'] = (form) => {
-  const list = dailyShoppingList(plannerSelection().date);
-  const { name, qty, unit } = readForm(form);
-  const draft = { name: name.trim(), unit };
-  const key = plannerItemKey(draft);
-  const old = findById(list.items, form.dataset.id);
-  if (old && plannerItemKey(old) === key) {
-    Object.assign(old, draft, { manualQty: +qty, override: true });
-    updateItemQuantity(old);
-  } else {
-    if (old) removeShoppingItem(list, old);
-    const match = list.items.find((item) => plannerItemKey(item) === key);
-    if (match) {
-      match.manualQty = (match.manualQty || 0) + +qty;
-      updateItemQuantity(match);
-    } else {
-      list.items.push({ ...draft, id: old?.id || makeId(), qty: +qty, manualQty: +qty, done: old?.done || false });
-    }
-  }
-  closeModal();
-  updatePlannerShopping();
-  focusShoppingAdd();
-  toast(old ? 'Article modifié.' : 'Article ajouté aux courses.');
-};
-
-function focusShoppingAdd() {
-  const sheet = document.querySelector('#planner-shopping-sheet');
-  const panel = sheet.open ? sheet : document.querySelector('.planner-shopping');
-  panel.querySelector('[data-action="planner-edit-item"]').focus({ preventScroll: true });
-}
-
-function removeShoppingItem(list, item) {
-  if (item.importedQty) list.excluded.add(plannerItemKey(item));
-  removeById(list.items, item.id);
-}
-
-routeActions['planner-remove-item'] = ({ dataset }) => {
-  const list = dailyShoppingList(plannerSelection().date);
-  const item = findById(list.items, dataset.id);
-  if (!item) return;
-  confirmAction('Retirer « ' + item.name + ' » ?', 'L’article sera retiré de cette liste de courses.', () => {
-    removeShoppingItem(list, item);
-    updatePlannerShopping();
-    focusShoppingAdd();
-    toast('Article retiré.');
-  }, 'Retirer');
 };

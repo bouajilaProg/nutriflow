@@ -6,6 +6,7 @@ namespace App\Modules\Recipes;
 
 use App\Modules\Accounts\Account;
 use App\Modules\FoodCatalogue\FoodSection;
+use App\Modules\Nutrition\RecipeNutrition;
 use App\Modules\Shared\Input;
 use App\Modules\Shared\InvalidPayload;
 use App\Modules\Shared\SharedSection;
@@ -28,6 +29,8 @@ final class RecipeSection extends SharedSection
 
     public function present(mixed $value, Account $account): array
     {
+        $foods = array_column(array_map(FoodSection::withUnitWeights(...), $this->store->read('foods', 0)['value'] ?? []), null, 'id');
+        $value = array_map(static fn (array $recipe): array => array_replace($recipe, RecipeNutrition::perPortion($recipe, $foods)), $value);
         if ($account->administrator) {
             return $value;
         }
@@ -82,9 +85,6 @@ final class RecipeSection extends SharedSection
                 'items' => $items,
                 'steps' => $steps,
             ];
-            foreach (['kcal', 'protein', 'carbs', 'fat'] as $key) {
-                $record[$key] = Input::decimal($recipe[$key] ?? null, 0, 10000);
-            }
             $recipes[$id] = $record;
         }
 

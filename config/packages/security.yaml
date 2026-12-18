@@ -14,12 +14,13 @@ security:
                 login_path: login
                 check_path: login
                 enable_csrf: true
-                default_target_path: /nutrilife/index.html
+                default_target_path: workspace_entry
                 always_use_default_target_path: true
             logout:
                 path: logout
                 target: home
                 enable_csrf: true
     access_control:
+        - { path: '^/espace$', roles: ROLE_USER }
         - { path: '^/nutriadmin(?:/|$)', roles: ROLE_ADMIN }
         - { path: '^/(nutrilife|impression|api)(?:/|$)', roles: ROLE_USER }

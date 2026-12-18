@@ -55,8 +55,10 @@ final class PrintController extends AbstractController
                 $portions = $meal['portions'];
                 $rows[] = [
                     (new \DateTimeImmutable($day))->format('d/m/Y'), $meal['slot'], $recipe['name'], $portions,
-                    round($recipe['kcal'] * $portions).' kcal', round($recipe['protein'] * $portions, 1).' g',
-                    round($recipe['carbs'] * $portions, 1).' g', round($recipe['fat'] * $portions, 1).' g',
+                    $this->nutrient($recipe['kcal'], $portions, 'kcal'),
+                    $this->nutrient($recipe['protein'], $portions, 'g'),
+                    $this->nutrient($recipe['carbs'], $portions, 'g'),
+                    $this->nutrient($recipe['fat'], $portions, 'g'),
                 ];
             }
         }
@@ -65,6 +67,11 @@ final class PrintController extends AbstractController
             'title' => $titles[$screen], 'period' => $period, 'columns' => $columns, 'rows' => $rows,
             'back' => $this->generateUrl('nutrilife', ['screen' => $screen, 'date' => $screen === 'courses' ? $period : $date] + ($screen === 'planning' ? ['week' => $week->format('Y-m-d')] : [])),
         ]);
+    }
+
+    private function nutrient(?float $value, float $portions, string $unit): string
+    {
+        return $value === null ? '—' : round($value * $portions, $unit === 'kcal' ? 0 : 1).' '.$unit;
     }
 
     private function date(string $value, ?string $fallback = null): string

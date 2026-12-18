@@ -15,6 +15,8 @@ docker compose --env-file .env.local exec app php bin/console doctrine:migration
 
 L’application est accessible sur [localhost:8081](http://localhost:8081). Modifier `APP_PORT` dans `.env.local` pour choisir un autre port. MySQL est accessible par Symfony sur le réseau interne de Compose.
 
+Pour ouvrir l’application à un autre appareil sur le même réseau local, régler `APP_BIND_ADDRESS` dans `.env.local` sur l’adresse IP locale de l’ordinateur qui héberge Docker. Relancer le service `app` avec `docker compose --env-file .env.local up -d --no-deps app`, puis ouvrir `http://<adresse-ip>:8081` depuis l’autre appareil.
+
 ## Comptes et données de démonstration
 
 Inscrire un membre depuis la page d’inscription. Pour créer un compte administrateur et charger le catalogue tunisien de la maquette dans une base vide :
@@ -48,7 +50,9 @@ Maquette frontend responsive en français. Ouvrez [index.html](index.html) pour 
 - [NutriAdmin](nutriadmin/index.html) pour le catalogue des aliments utilisés dans les recettes, les recettes et les utilisateurs.
 - [Planning](impression/planning.html), [journal](impression/journal.html) et [courses](impression/courses.html) pour l’impression A4. Les boutons d’impression des pages NutriLife ouvrent la période ou la liste sélectionnée.
 
-Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélectionné. Ajoutez un repas depuis la fiche de sa recette. La [liste de courses](nutrilife/courses.html) se remplit automatiquement à partir des ingrédients et des portions des repas prévus ce jour-là. Les articles ajoutés à la main restent dans la liste. Sur mobile, le bouton « Liste de courses » ouvre la liste en bas de l’écran.
+Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélectionné. Ajoutez un repas depuis la fiche de sa recette. La [liste de courses](nutrilife/courses.html) se remplit automatiquement à partir des ingrédients et des portions des repas prévus ce jour-là. Sur mobile, le bouton « Liste de courses » ouvre la liste en bas de l’écran.
+
+Les calories, protéines, glucides et lipides des recettes sont calculés par portion à partir des valeurs des aliments pour 100 g. Pour les pièces et les mesures en volume, renseigner le poids d’une pièce ou d’un millilitre dans la fiche de l’aliment. Les poids fournis pour le catalogue de démonstration sont des estimations.
 
 ## Structure de la maquette
 

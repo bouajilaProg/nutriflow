@@ -11,10 +11,10 @@ const objectives = ['Perdre du poids', 'Maintenir mon poids', 'Prendre du poids'
 const mockTargets = [
   { kcal: 1750, protein: 105, carbs: 195, fat: 63 },
   { kcal: 2000, protein: 110, carbs: 235, fat: 69 },
-  { kcal: 2300, protein: 125, carbs: 265, fat: 82 },
+  { kcal: 2300, protein: 125, carbs: 250, fat: 75 },
 ];
 const round = (value) => Math.round(value * 10) / 10;
-const number = (value) => new Intl.NumberFormat('fr-TN', { maximumFractionDigits: 1 }).format(round(value));
+const number = (value) => Number.isFinite(value) ? new Intl.NumberFormat('fr-TN', { maximumFractionDigits: 1 }).format(round(value)) : '—';
 
 function dateKey(date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
@@ -47,6 +47,9 @@ function weekLabel(key) {
   return dateLabel(key, { day: 'numeric', month: 'short' }) + ' – ' + dateLabel(shiftDate(key, 6));
 }
 
+const demoPieceWeights = { egg: 50, pepper: 120, merguez: 50, pastry: 20, orange: 130 };
+const demoDensities = { oil: 0.91, cumin: 0.42 };
+
 const foods = [
   ['chicken', 'Poulet', 165, 31, 0, 3.6, []],
   ['couscous', 'Semoule de couscous', 364, 12, 73, 1.5, ['Gluten']],
@@ -68,24 +71,25 @@ const foods = [
   ['cumin', 'Cumin moulu', 375, 18, 44, 22, [], 'c. à café', 'Épice moulue.'],
 ].map(([id, name, kcal, protein, carbs, fat, allergens, unit = 'g', description]) => ({
   id, name, kcal, protein, carbs, fat, allergens, unit,
+  gramsPerPiece: demoPieceWeights[id] ?? null, gramsPerMl: demoDensities[id] ?? null,
   description: description || 'Valeurs nutritionnelles pour 100 g de ' + name.toLowerCase() + '.',
 }));
 
 const recipes = [
-  ['couscous', 'Couscous tunisien au poulet', 'Semoule légère, poulet mijoté et légumes dans une sauce à la harissa.', 0, 25, 40, [620, 38, 78, 17], [['couscous',80],['chicken',150],['carrot',80],['zucchini',90],['chickpeas',50],['oil',10]], ['Faire revenir le poulet avec du concentré de tomates, de la harissa et du tabil.', 'Ajouter de l’eau, les pois chiches et les légumes. Laisser mijoter jusqu’à cuisson du poulet.', 'Cuire la semoule à la vapeur et servir avec le poulet, les légumes et la sauce.']],
-  ['lablabi', 'Lablabi au cumin', 'Un bol de pois chiches, de pain et d’œuf, relevé au cumin et au citron.', 3, 10, 25, [500, 23, 64, 18], [['chickpeas',160],['bread',60],['egg',1],['oil',8]], ['Réchauffer les pois chiches dans leur bouillon avec de l’ail et du cumin.', 'Disposer le pain en morceaux dans un bol et verser le bouillon.', 'Ajouter l’œuf cuit, la harissa et un filet de citron.']],
-  ['ojja', 'Ojja merguez', 'Des œufs cuits dans une sauce de tomates et de poivrons avec des merguez.', 0, 10, 20, [540, 29, 18, 40], [['merguez',2],['egg',2],['tomato',250],['pepper',1]], ['Faire dorer les merguez dans une poêle.', 'Ajouter les poivrons, les tomates, l’ail et la harissa, puis faire réduire.', 'Casser les œufs dans la sauce et couvrir jusqu’à cuisson.']],
-  ['brik', 'Brik au thon et à l’œuf', 'Une feuille de malsouka croustillante garnie de thon, persil et œuf.', 1, 12, 8, [310, 21, 25, 14], [['pastry',1],['tuna',40],['egg',1],['oil',10]], ['Déposer le thon et le persil sur la feuille, puis ajouter l’œuf.', 'Replier la feuille en triangle et la faire frire jusqu’à ce qu’elle soit dorée.', 'Égoutter et servir avec du citron.']],
-  ['mechouia', 'Slata mechouia', 'Une salade de légumes grillés, garnie de thon, d’œuf et d’olives.', 1, 15, 20, [230, 14, 15, 13], [['pepper',1],['tomato',100],['tuna',30],['egg',0.5],['oil',10]], ['Griller le poivron, la tomate et l’ail, puis les laisser tiédir.', 'Peler les légumes et les hacher grossièrement.', 'Assaisonner avec l’huile d’olive et garnir de thon, d’œuf et d’olives.']],
-  ['tabouna', 'Pain tabouna', 'Un pain tunisien à la semoule fine, parfumé aux graines de nigelle.', 2, 65, 25, [180, 6, 35, 2], [['flour',45],['couscous',15]], ['Mélanger farine, semoule, levure et sel, puis ajouter progressivement l’eau.', 'Pétrir, couvrir et laisser lever. Former une galette et ajouter les graines de nigelle.', 'Cuire au four chaud jusqu’à ce que la croûte soit dorée.']],
-  ['yogurt-orange', 'Yaourt et orange à la fleur d’oranger', 'Un petit-déjeuner frais avec des quartiers d’orange et du yaourt nature.', 3, 8, 0, [160, 7, 24, 4], [['yogurt',125],['orange',1]], ['Peler l’orange et la couper en quartiers.', 'Servir sur le yaourt avec quelques gouttes d’eau de fleur d’oranger.']],
-].map(([id, name, description, category, prep, cook, values, items, steps]) => ({
+  ['couscous', 'Couscous tunisien au poulet', 'Semoule légère, poulet mijoté et légumes dans une sauce à la harissa.', 0, 25, 40, [['couscous',80],['chicken',150],['carrot',80],['zucchini',90],['chickpeas',50],['oil',10]], ['Faire revenir le poulet avec du concentré de tomates, de la harissa et du tabil.', 'Ajouter de l’eau, les pois chiches et les légumes. Laisser mijoter jusqu’à cuisson du poulet.', 'Cuire la semoule à la vapeur et servir avec le poulet, les légumes et la sauce.']],
+  ['lablabi', 'Lablabi au cumin', 'Un bol de pois chiches, de pain et d’œuf, relevé au cumin et au citron.', 3, 10, 25, [['chickpeas',160],['bread',60],['egg',1],['oil',8]], ['Réchauffer les pois chiches dans leur bouillon avec de l’ail et du cumin.', 'Disposer le pain en morceaux dans un bol et verser le bouillon.', 'Ajouter l’œuf cuit, la harissa et un filet de citron.']],
+  ['ojja', 'Ojja merguez', 'Des œufs cuits dans une sauce de tomates et de poivrons avec des merguez.', 0, 10, 20, [['merguez',2],['egg',2],['tomato',250],['pepper',1]], ['Faire dorer les merguez dans une poêle.', 'Ajouter les poivrons, les tomates, l’ail et la harissa, puis faire réduire.', 'Casser les œufs dans la sauce et couvrir jusqu’à cuisson.']],
+  ['brik', 'Brik au thon et à l’œuf', 'Une feuille de malsouka croustillante garnie de thon, persil et œuf.', 1, 12, 8, [['pastry',1],['tuna',40],['egg',1],['oil',10]], ['Déposer le thon et le persil sur la feuille, puis ajouter l’œuf.', 'Replier la feuille en triangle et la faire frire jusqu’à ce qu’elle soit dorée.', 'Égoutter et servir avec du citron.']],
+  ['mechouia', 'Slata mechouia', 'Une salade de légumes grillés, garnie de thon, d’œuf et d’olives.', 1, 15, 20, [['pepper',1],['tomato',100],['tuna',30],['egg',0.5],['oil',10]], ['Griller le poivron, la tomate et l’ail, puis les laisser tiédir.', 'Peler les légumes et les hacher grossièrement.', 'Assaisonner avec l’huile d’olive et garnir de thon, d’œuf et d’olives.']],
+  ['tabouna', 'Pain tabouna', 'Un pain tunisien à la semoule fine, parfumé aux graines de nigelle.', 2, 65, 25, [['flour',45],['couscous',15]], ['Mélanger farine, semoule, levure et sel, puis ajouter progressivement l’eau.', 'Pétrir, couvrir et laisser lever. Former une galette et ajouter les graines de nigelle.', 'Cuire au four chaud jusqu’à ce que la croûte soit dorée.']],
+  ['yogurt-orange', 'Yaourt et orange à la fleur d’oranger', 'Un petit-déjeuner frais avec des quartiers d’orange et du yaourt nature.', 3, 8, 0, [['yogurt',125],['orange',1]], ['Peler l’orange et la couper en quartiers.', 'Servir sur le yaourt avec quelques gouttes d’eau de fleur d’oranger.']],
+].map(([id, name, description, category, prep, cook, items, steps]) => ({
   id, name, description, category: categories[category], prep, cook, servings: 1, published: id !== 'yogurt-orange',
   image: id === 'yogurt-orange' ? '' : id + '.webp',
-  ...Object.fromEntries(macroKeys.map((key, index) => [key, values[index]])),
   items: items.map(([ingredient, qty]) => ({ ingredient, qty, unit: foods.find((item) => item.id === ingredient).unit })),
   steps,
 }));
+for (const recipe of recipes) Object.assign(recipe, calculateRecipeNutrition(recipe, foods));
 
 const users = [
   ['amira', 'Arij Ben Salem', 'amira.bensalem@example.com', 'Membre', -4, true],
@@ -139,6 +143,27 @@ function record(collection, id) {
 
 function recipeAllergens(recipe) {
   return [...new Set(recipe.items.flatMap(({ ingredient }) => record('foods', ingredient)?.allergens || []))];
+}
+
+function calculateRecipeNutrition({ items, servings }, catalogue = state.foods) {
+  if (!items.length || !(servings > 0)) return null;
+  const result = Object.fromEntries(macroKeys.map((key) => [key, 0]));
+  for (const { ingredient, qty, unit } of items) {
+    const food = catalogue.find((item) => item.id === ingredient);
+    if (!food || !(qty > 0)) return null;
+    const density = food.gramsPerMl ?? NaN;
+    const weights = { g: 1, 'pièce': food.gramsPerPiece, ml: density, 'c. à café': 5 * density, 'c. à soupe': 15 * density };
+    const grams = weights[unit];
+    if (!(grams > 0)) return null;
+    for (const key of macroKeys) result[key] += food[key] * qty * grams / (100 * servings);
+  }
+  return result;
+}
+
+function recalculateRecipeNutrition() {
+  for (const recipe of state.recipes) {
+    Object.assign(recipe, calculateRecipeNutrition(recipe) || Object.fromEntries(macroKeys.map((key) => [key, NaN])));
+  }
 }
 
 function totals(entries) {

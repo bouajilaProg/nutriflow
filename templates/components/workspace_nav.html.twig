@@ -7,8 +7,6 @@
 ] %}
 {% set prefix = app.request.basePath ~ (admin ? '/nutriadmin/' : '/nutrilife/') %}
 {% set profile_url = prefix ~ (admin ? 'utilisateur.html?id=' ~ app.user.id : 'profil.html') %}
-{% set switch_url = app.request.basePath ~ (admin ? '/nutrilife/index.html' : '/nutriadmin/index.html') %}
-{% set switch_label = admin ? 'Ouvrir NutriLife' : 'Ouvrir NutriAdmin' %}
 {% set logout %}
     <form action="{{ path('logout') }}" method="post">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
@@ -24,7 +22,6 @@
                 <strong class="workspace-name">{{ app.user.name }}</strong>
                 <a data-route href="{{ profile_url }}"><span data-icon="user"></span>Mon profil</a>
                 {% if not admin %}<a data-route href="{{ prefix }}objectifs.html"><span data-icon="target"></span>Objectifs nutritionnels</a>{% endif %}
-                <a data-route href="{{ switch_url }}"><span data-icon="open"></span>{{ switch_label }}</a>
                 {{ logout }}
             </div>
         </details>
@@ -47,7 +44,6 @@
             <div class="nav-group logout">{{ logout }}</div>
         </nav>
         <div class="sidebar-bottom">
-            <div class="workspace-switch"><a data-route href="{{ switch_url }}">{{ switch_label }}<span data-icon="open"></span></a></div>
             <a class="account-link" data-route href="{{ profile_url }}">
                 <span class="avatar workspace-avatar">{{ app.user.name|first }}</span>
                 <span><strong class="workspace-name">{{ app.user.name }}</strong><small>{{ admin ? 'Administration' : 'Mon profil' }}</small></span>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounts;
 
+use App\Apps\UnavailablePage;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,7 +17,7 @@ use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface
 
 final readonly class AuthenticationResponses implements AuthenticationEntryPointInterface, AccessDeniedHandlerInterface
 {
-    public function __construct(private UrlGeneratorInterface $urls) {}
+    public function __construct(private UrlGeneratorInterface $urls, private UnavailablePage $unavailable) {}
 
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
@@ -27,10 +28,10 @@ final readonly class AuthenticationResponses implements AuthenticationEntryPoint
         return new RedirectResponse($this->urls->generate('login'));
     }
 
-    public function handle(Request $request, AccessDeniedException $accessDeniedException): ?Response
+    public function handle(Request $request, AccessDeniedException $accessDeniedException): Response
     {
         return str_starts_with($request->getPathInfo(), '/api/')
             ? new JsonResponse(['error' => 'Accès refusé.'], Response::HTTP_FORBIDDEN)
-            : null;
+            : $this->unavailable->render();
     }
 }

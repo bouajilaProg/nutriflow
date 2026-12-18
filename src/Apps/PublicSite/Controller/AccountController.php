@@ -16,9 +16,19 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 final class AccountController extends AbstractController
 {
+    #[Route('/espace', name: 'workspace_entry', methods: ['GET'])]
+    public function workspace(): Response
+    {
+        return $this->redirectToRoute($this->isGranted('ROLE_ADMIN') ? 'nutriadmin' : 'nutrilife', ['screen' => 'index']);
+    }
+
     #[Route('/connexion.html', name: 'login', methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authentication): Response
     {
+        if ($this->isGranted('ROLE_ADMIN')) {
+            return $this->redirectToRoute('workspace_entry');
+        }
+
         return $this->render('apps/public_site/account.html.twig', [
             'register' => false,
             'email' => $authentication->getLastUsername(),

@@ -265,14 +265,13 @@ progress::-moz-progress-bar { background: var(--fill, #5b8539); border-radius: 9
 .comment .rating { display: flex; margin: 2px 0 4px; }
 .rating-stars { color: #97660d; background: linear-gradient(to right, #97660d var(--rating), #b2b8aa var(--rating)); background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.26rem; line-height: 1.1; white-space: nowrap; }
 .rating-value { white-space: nowrap; }
-.rating-picker { display: flex; align-items: center; gap: 4px; }
-.rating-star { position: relative; display: grid; place-items: center; width: 42px; height: 44px; border-radius: 8px; }
-.rating-star .rating-stars { font-size: 2rem; }
-.rating-star:hover { background: var(--soft); }
-.rating-star:has(input:focus-visible) { outline: 2px solid var(--green); outline-offset: 1px; }
-.rating-choices { position: absolute; inset: 0; display: flex; }
-.rating-choices input { flex: 1; width: 0; margin: 0; opacity: 0; }
-.rating-picker .rating-value { margin-left: 6px; color: var(--muted); }
+.rating-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(100%, 244px); gap: 6px; margin-bottom: 6px; }
+.rating-star { position: relative; display: grid; place-items: center; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); cursor: pointer; }
+.rating-star:has(input:checked) { background: var(--soft); border-color: var(--green); }
+.rating-star:has(input:focus-visible) { outline: 2px solid var(--green); outline-offset: 2px; }
+.rating-star .rating-stars { font-size: 1.7rem; pointer-events: none; }
+.rating-star input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.rating-field output { color: var(--muted); font-size: .85rem; }
 .portion-nutrition:not(:empty) { margin-block: 10px; }
 .portion-nutrition > p { font-size: .85rem; font-weight: 750; }
 .portion-nutrition .macro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 5px; }
@@ -554,8 +553,6 @@ dialog > .dialog-actions { margin-top: 17px; }
 .shopping-day-strip .planner-day-number { width: 27px; height: 27px; font-size: .92rem; }
 .planner-shopping-date { margin: 5px 0 11px; font-size: .8rem; }
 .planner-shopping .list-progress, .planner-shopping-sheet .list-progress { margin-bottom: 13px; font-size: .79rem; }
-.planner-shopping-actions { display: grid; gap: 6px; }
-.planner-shopping-actions .button { min-height: 39px; }
 .planner-shopping-items { margin-block: 5px 2px; }
 .planner-shopping-item { padding-block: 4px; }
 .planner-shopping-item label { align-self: stretch; min-width: 0; flex: 1; }

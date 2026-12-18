@@ -314,12 +314,13 @@ components:
             name: { type: string }
             unit: { type: string }
             description: { type: string }
+            gramsPerPiece: { type: [number, 'null'] }
+            gramsPerMl: { type: [number, 'null'] }
             allergens:
               type: array
               items: { type: string }
     Recipe:
       allOf:
-        - $ref: '#/components/schemas/Nutrients'
         - type: object
           required: [id, name, description, category, prep, cook, servings, published, items, steps]
           properties:
@@ -332,6 +333,10 @@ components:
             servings: { type: number }
             published: { type: boolean }
             image: { type: string }
+            kcal: { type: [number, 'null'], readOnly: true, description: Calculated kcal per portion. }
+            protein: { type: [number, 'null'], readOnly: true }
+            carbs: { type: [number, 'null'], readOnly: true }
+            fat: { type: [number, 'null'], readOnly: true }
             items:
               type: array
               items:
@@ -360,9 +365,6 @@ components:
       properties:
         id: { type: string, readOnly: true }
         day: { type: string, format: date }
-        excluded:
-          type: array
-          items: { type: string }
         items:
           type: array
           items:
@@ -373,9 +375,6 @@ components:
               name: { type: string }
               unit: { type: string }
               qty: { type: number, readOnly: true }
-              importedQty: { type: number, readOnly: true }
-              manualQty: { type: number }
-              override: { type: boolean }
               done: { type: boolean }
     User:
       type: object

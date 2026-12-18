@@ -61,10 +61,9 @@ const mobileCreate = matchMedia('screen and (width < 768px)');
 app.insertAdjacentHTML('afterend', '<dialog id="dialog" aria-labelledby="dialog-title"></dialog><div id="toast" class="toast" role="status" aria-live="polite"></div>');
 
 function saveDemoSession() {
-  const lists = state.lists.map((list) => list.excluded ? { ...list, excluded: [...list.excluded] } : list);
   try {
     sessionStorage.setItem(demoSessionKey, JSON.stringify({
-      state: { ...state, lists }, sequence, catalogue, adminFilters, servings: [...servingSelections],
+      state, sequence, catalogue, adminFilters, servings: [...servingSelections],
     }));
     keepDemoSession = true;
     return true;
@@ -77,9 +76,6 @@ function restoreDemoSession() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(demoSessionKey));
     if (!saved) return false;
-    for (const list of saved.state.lists) {
-      if (list.excluded) list.excluded = new Set(list.excluded);
-    }
     Object.assign(state, saved.state);
     sequence = saved.sequence;
     Object.assign(catalogue, saved.catalogue);
@@ -116,7 +112,9 @@ function go(path, params = {}, destination) {
     (targetPath === lifePath + 'recette.html' && target.searchParams.get('from') === 'admin' && workspaceSession?.administrator);
   const sameWorkspace = (targetPath.startsWith(lifePath) || targetPath.startsWith(adminPath)) &&
     (adminTarget ? workspaceSession?.area === 'admin' : workspaceSession?.area === 'life');
-  if (workspaceSession && !sameWorkspace) {
+  if (workspaceSession && (!sameWorkspace || !Object.hasOwn(pages, targetPath) ||
+      adminTarget && !workspaceSession.administrator ||
+      targetPath === lifePath + 'recette.html' && target.searchParams.get('from') === 'admin' && !workspaceSession.administrator)) {
     workspacePending.then(() => location.assign(target));
     return;
   }

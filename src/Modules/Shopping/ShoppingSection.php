@@ -39,14 +39,9 @@ final class ShoppingSection extends PersonalSection
                     'name' => Input::text($line['name'] ?? null, 80),
                     'unit' => Input::choice($line['unit'] ?? null, FoodSection::UNITS),
                     'done' => Input::flag($line['done'] ?? false),
-                    'manualQty' => Input::decimal($line['manualQty'] ?? 0, 0, 100000),
-                    'override' => Input::flag($line['override'] ?? false),
                 ];
             }
-            $lists[$day] = $this->day($day) + [
-                'excluded' => array_map(fn ($key) => Input::text($key, 105), Input::list($list['excluded'] ?? [])),
-                'items' => array_values($items),
-            ];
+            $lists[$day] = $this->day($day) + ['items' => array_values($items)];
         }
 
         return array_values($lists);
@@ -64,7 +59,7 @@ final class ShoppingSection extends PersonalSection
                 continue;
             }
             $date = $meal['date'];
-            $days[$date] ??= $this->day($date) + ['items' => [], 'excluded' => []];
+            $days[$date] ??= $this->day($date) + ['items' => []];
             foreach ($recipe['items'] as $ingredient) {
                 $name = $foods[$ingredient['ingredient']] ?? null;
                 if (!$name) {
@@ -79,23 +74,19 @@ final class ShoppingSection extends PersonalSection
 
         foreach ($days as $date => &$list) {
             $remaining = $planned[$date] ?? [];
-            $list['excluded'] = array_values(array_intersect($list['excluded'], array_keys($remaining)));
-            foreach ($list['excluded'] as $key) {
-                unset($remaining[$key]);
-            }
             $items = [];
             foreach ($list['items'] as $line) {
                 $key = $this->key($line['name'], $line['unit']);
-                $line['importedQty'] = $remaining[$key]['qty'] ?? 0;
-                unset($remaining[$key]);
-                $line['qty'] = $line['manualQty'] + ($line['override'] ? 0 : $line['importedQty']);
-                if ($line['qty'] > 0) {
-                    $items[] = $line;
+                if (!isset($remaining[$key])) {
+                    continue;
                 }
+                $items[] = $remaining[$key] + ['id' => $line['id'], 'done' => $line['done']];
+                unset($remaining[$key]);
             }
+            unset($list['excluded']);
             uasort($remaining, fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
             foreach ($remaining as $key => $line) {
-                $items[] = $line + ['id' => substr(hash('sha256', $date.'/'.$key), 0, 32), 'done' => false, 'importedQty' => $line['qty']];
+                $items[] = $line + ['id' => substr(hash('sha256', $date.'/'.$key), 0, 32), 'done' => false];
             }
             $list['items'] = $items;
         }

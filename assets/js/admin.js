@@ -133,13 +133,17 @@ routeActions['recipe-status'] = ({ dataset }) => {
 function foodForm(params, edit) {
   const info = adminLists.foods;
   const item = edit ? record('foods', params.get('id') || 'chicken') : { allergens: [] };
-  if (!item) return missing('Retour aux aliments', adminPath + 'aliments.html');
+  if (!item) return missing('Aliment introuvable', 'On a fouillé le garde-manger. Cet aliment est introuvable.', 'Retour aux aliments', adminPath + 'aliments.html');
   return `${heading(edit ? 'Modifier un aliment' : 'Ajouter un aliment', edit ? item.name : 'Renseignez un nouvel aliment de référence.')}
     <form class="stack form-page" data-form="food" data-id="${item.id || ''}" novalidate>
     <section class="panel stack${edit ? '' : ' admin-create-panel'}">${sectionHead('Informations générales')}
     ${field('Nom de l’aliment', input('name', item.name, 'required maxlength="80"'))}
-    ${field('Unité par défaut dans les recettes', select('unit', units, item.unit || 'g', { attrs: 'required' }))}
-    ${field('Description', textarea('description', item.description, 'rows="3" maxlength="500"'))}</section>
+    ${field('Unité par défaut dans les recettes', select('unit', units, item.unit || 'g', { attrs: 'required data-change="recipe-nutrition"' }))}
+    ${field('Description', textarea('description', item.description, 'rows="3" maxlength="500"'))}
+    <div class="form-grid">
+      ${field('Poids d’une pièce (g)', input('gramsPerPiece', item.gramsPerPiece, 'type="number" inputmode="decimal" min="0.001" max="10000" step="any"'))}
+      ${field('Poids d’un millilitre (g)', input('gramsPerMl', item.gramsPerMl, 'type="number" inputmode="decimal" min="0.001" max="10000" step="any"'))}
+    </div><p class="form-hint">Renseignez ces poids si l’aliment se mesure en pièces, en millilitres ou à la cuillère.</p></section>
     <section class="panel stack">${sectionHead('Valeurs nutritionnelles', 'Pour 100 g')}
       <div class="form-grid">${macroKeys.map((key, index) => field(macroNames[index] + (index ? ' (g)' : ' (kcal)'), numeric(key, item[key]))).join('')}</div>
       <fieldset><legend>Allergènes</legend>${checks('allergens', allergens, item.allergens)}</fieldset></section>
@@ -174,6 +178,7 @@ function saveRecord(collection, id, values, message) {
   const item = record(collection, id);
   if (item) Object.assign(item, values);
   else state[collection].unshift({ ...values, id: makeId() });
+  if (collection === 'foods' || collection === 'recipes') recalculateRecipeNutrition();
   if (!item) Object.assign(adminFilters[collection], { q: '', filter: '', status: '', unit: '', page: 1 });
   go(adminPath + adminLists[collection].path + '.html');
   toast(message);
@@ -183,6 +188,7 @@ formActions.food = (form) => {
   const values = readForm(form);
   values.name = values.name.trim();
   for (const key of macroKeys) values[key] = +values[key];
+  for (const key of ['gramsPerPiece', 'gramsPerMl']) values[key] = values[key] === '' ? null : +values[key];
   values.allergens = new FormData(form).getAll('allergens');
   saveRecord('foods', form.dataset.id, values, 'Aliment enregistré.');
 };
@@ -190,7 +196,7 @@ formActions.food = (form) => {
 function recipeItemRow(item = {}, options = []) {
   return `<div class="editable-row ingredient-row">${field('Ingrédient', adminChoice('ingredient', 'recipe-ingredient-options', options, item.ingredient,
     'Rechercher un ingrédient', 'data-input="recipe-ingredient"'))}
-    ${field('Quantité', numeric('qty', item.qty, 0.1, 10000))}${field('Unité', select('unit', units, item.unit || 'g', { attrs: 'required' }))}
+    ${field('Quantité', numeric('qty', item.qty, 0.1, 10000, 'any', 'data-input="recipe-nutrition"'))}${field('Unité', select('unit', units, item.unit || 'g', { attrs: 'required data-change="recipe-nutrition"' }))}
     ${iconButton('Retirer l’ingrédient', 'remove-recipe-row', 'trash')}</div>`;
 }
 
@@ -201,7 +207,7 @@ function recipeStepRow(step = '') {
 
 function recipeForm(params, edit) {
   const item = edit ? record('recipes', params.get('id') || 'couscous') : { items: [{}], steps: [''], servings: 2, published: false, kcal: 0, protein: 0, carbs: 0, fat: 0 };
-  if (!item) return missing('Retour aux recettes', adminPath + 'recettes.html');
+  if (!item) return missing('Recette introuvable', 'Cette recette a disparu du menu.', 'Retour aux recettes', adminPath + 'recettes.html');
   const ingredientOptions = adminChoiceOptions(state.foods);
   return `${heading(edit ? 'Modifier une recette' : 'Créer une recette', edit ? item.name : 'Composez la fiche et choisissez son statut de publication.')}
     <form class="stack" data-form="recipe" data-id="${item.id || ''}" novalidate>
@@ -210,7 +216,7 @@ function recipeForm(params, edit) {
       ${field('Description', textarea('description', item.description, 'required rows="3" maxlength="500"'))}
       ${field('Catégorie', select('category', categories, item.category, { placeholder: 'Choisir une catégorie', attrs: 'required' }))}
       <div class="form-grid three-fields">${field('Préparation (min)', numeric('prep', item.prep, 0, 600, 1))}
-        ${field('Cuisson (min)', numeric('cook', item.cook, 0, 600, 1))}${field('Portions', numeric('servings', item.servings, 1, 100, 1))}</div></section>
+        ${field('Cuisson (min)', numeric('cook', item.cook, 0, 600, 1))}${field('Portions', numeric('servings', item.servings, 1, 100, 1, 'data-input="recipe-nutrition"'))}</div></section>
     <section class="panel stack">${sectionHead('Photo de la recette')}<div class="upload-preview" id="recipe-preview">${photo(item)}</div>
       ${field('Choisir une image', '<input type="file" name="image" accept="image/*" data-change="recipe-image">')}
       <p class="form-hint">L’image est visible pendant cette démonstration.</p></section></div>
@@ -220,23 +226,40 @@ function recipeForm(params, edit) {
       <div class="alert"><strong>Allergènes des ingrédients</strong><p id="recipe-allergens" role="status">${html(recipeAllergens(item).join(', ') || 'Aucun allergène renseigné.')}</p></div></section>
     <section class="panel stack">${sectionHead('Préparation', 'Les instructions apparaissent dans l’ordre ci-dessous.', button('Ajouter une instruction', 'add-recipe-row', { symbol: 'plus', attrs: 'data-kind="step"' }))}
       <div data-rows="step" class="stack compact">${item.steps.map(recipeStepRow).join('')}</div></section>
-    <section class="panel stack">${sectionHead('Résumé nutritionnel', 'Valeurs de démonstration par portion.')}
-      <div class="form-grid four-fields">${macroKeys.map((key, index) => field(macroNames[index] + (index ? ' (g)' : ' (kcal)'), numeric(key, item[key]))).join('')}</div></section>
+    <section class="panel stack">${sectionHead('Nutrition par portion')}
+      <div id="recipe-nutrition-preview" aria-live="polite">${recipeNutritionPreview(item)}</div></section>
     <div class="panel between form-footer"><div><strong>Statut de publication</strong> ${publication(item)}</div>
       <div class="actions">${link('Annuler', adminPath + 'recettes.html')}
         <button class="button secondary" type="submit" name="intent" value="draft">Enregistrer le brouillon</button>
         ${submit('Publier', 'name="intent" value="publish"')}</div></div></form>`;
 }
 
-function updateRecipeAllergens(form) {
-  const items = Array.from(form.querySelectorAll('[name="ingredient"]'), (control) => ({ ingredient: selectedListOption(control)?.dataset.id }));
-  document.querySelector('#recipe-allergens').textContent = recipeAllergens({ items }).join(', ') || 'Aucun allergène renseigné.';
+function recipeIngredients(form) {
+  return Array.from(form.querySelectorAll('.ingredient-row'), (row) => ({
+    ingredient: selectedListOption(row.querySelector('[name="ingredient"]'))?.dataset.id,
+    qty: Number(row.querySelector('[name="qty"]').value),
+    unit: row.querySelector('[name="unit"]').value,
+  }));
 }
+
+function recipeNutritionPreview(recipe) {
+  const values = calculateRecipeNutrition(recipe);
+  return values ? nutrition(values) : '<p class="form-hint">Renseignez les portions, les ingrédients et leurs quantités. Les mesures en pièces ou en volume nécessitent un poids de référence.</p>';
+}
+
+function refreshRecipeNutrition(form) {
+  const items = recipeIngredients(form);
+  form.querySelector('#recipe-allergens').textContent = recipeAllergens({ items }).join(', ') || 'Aucun allergène renseigné.';
+  form.querySelector('#recipe-nutrition-preview').innerHTML = recipeNutritionPreview({ items, servings: Number(form.elements.servings.value) });
+}
+
+inputActions['recipe-nutrition'] = (control) => refreshRecipeNutrition(control.form);
+changeActions['recipe-nutrition'] = inputActions['recipe-nutrition'];
 
 inputActions['recipe-ingredient'] = (control) => {
   const item = record('foods', selectedListOption(control)?.dataset.id);
   if (item) control.closest('.ingredient-row').querySelector('[name="unit"]').value = item.unit;
-  updateRecipeAllergens(control.form);
+  refreshRecipeNutrition(control.form);
 };
 
 changeActions['recipe-image'] = (control) => {
@@ -255,6 +278,7 @@ routeActions['add-recipe-row'] = (control) => {
   const region = control.closest('form').querySelector('[data-rows="' + kind + '"]');
   region.insertAdjacentHTML('beforeend', kind === 'ingredient' ? recipeItemRow() : recipeStepRow());
   region.lastElementChild.querySelector('input, textarea').focus();
+  if (kind === 'ingredient') refreshRecipeNutrition(control.closest('form'));
 };
 
 routeActions['remove-recipe-row'] = (control) => {
@@ -268,7 +292,7 @@ routeActions['remove-recipe-row'] = (control) => {
   const neighbor = row.nextElementSibling || row.previousElementSibling;
   row.remove();
   neighbor.querySelector('input, textarea').focus();
-  if (region.dataset.rows === 'ingredient') updateRecipeAllergens(form);
+  if (region.dataset.rows === 'ingredient') refreshRecipeNutrition(form);
 };
 
 formActions.recipe = async (form, submitter) => {
@@ -276,12 +300,8 @@ formActions.recipe = async (form, submitter) => {
   const data = new FormData(form);
   const values = {};
   for (const key of ['name','description','category']) values[key] = data.get(key).trim();
-  for (const key of ['prep','cook','servings', ...macroKeys]) values[key] = +data.get(key);
-  const quantities = data.getAll('qty');
-  const selectedUnits = data.getAll('unit');
-  values.items = Array.from(form.querySelectorAll('[name="ingredient"]'), (control, index) => ({
-    ingredient: selectedListOption(control).dataset.id, qty: +quantities[index], unit: selectedUnits[index],
-  }));
+  for (const key of ['prep','cook','servings']) values[key] = +data.get(key);
+  values.items = recipeIngredients(form);
   values.steps = data.getAll('step').map((step) => step.trim());
   const imageInput = form.elements.image;
   const image = imageInput.files[0];
@@ -310,7 +330,7 @@ formActions.recipe = async (form, submitter) => {
 
 function userPage(params) {
   const user = record('users', params.get('id') || (workspaceSession ? String(workspaceSession.id) : 'amira'));
-  if (!user) return missing('Retour aux utilisateurs', adminPath + 'utilisateurs.html');
+  if (!user) return missing('Compte introuvable', 'Ce compte est introuvable.', 'Retour aux utilisateurs', adminPath + 'utilisateurs.html');
   return `<div class="back-link">${link('Tous les utilisateurs', adminPath + 'utilisateurs.html', {}, 'plain', 'left')}</div>
     ${heading('Fiche utilisateur', 'Informations personnelles et accès au compte.')}
     <div class="detail-grid"><section class="panel stack"><div class="profile-heading">${avatar(user.name, 'avatar-large')}<div><h2>${html(user.name)}</h2><p>${html(user.email)}</p></div></div>

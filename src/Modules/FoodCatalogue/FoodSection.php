@@ -26,6 +26,23 @@ final class FoodSection extends SharedSection
         return [];
     }
 
+    public static function withUnitWeights(array $food): array
+    {
+        // Estimated weights for the bundled demonstration foods, in grams.
+        $pieces = ['egg' => 50, 'pepper' => 120, 'merguez' => 50, 'pastry' => 20, 'orange' => 130];
+        $densities = ['oil' => 0.91, 'cumin' => 0.42];
+
+        return $food + [
+            'gramsPerPiece' => $pieces[$food['id']] ?? null,
+            'gramsPerMl' => $densities[$food['id']] ?? null,
+        ];
+    }
+
+    public function present(mixed $value, Account $account): array
+    {
+        return array_map(self::withUnitWeights(...), $value);
+    }
+
     public function validate(mixed $value, Account $account): array
     {
         $foods = [];
@@ -44,6 +61,10 @@ final class FoodSection extends SharedSection
             ];
             foreach (['kcal', 'protein', 'carbs', 'fat'] as $key) {
                 $record[$key] = Input::decimal($food[$key] ?? null, 0, 10000);
+            }
+            $food = self::withUnitWeights($food);
+            foreach (['gramsPerPiece', 'gramsPerMl'] as $key) {
+                $record[$key] = $food[$key] === null ? null : Input::decimal($food[$key], 0.001, 10000);
             }
             $foods[$id] = $record;
         }
