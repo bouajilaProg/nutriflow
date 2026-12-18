@@ -20,7 +20,10 @@ const icons = {
   open: '<path d="M6 18 18 6M8 6h10v10"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
+  'double-left': '<path d="m13 18-6-6 6-6m6 12-6-6 6-6"/>',
+  'double-right': '<path d="m5 18 6-6-6-6m6 12 6-6-6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   sunrise: '<path d="M3 17h18M6 13a6 6 0 0 1 12 0M12 2v3m7 2 2-2M5 7 3 5m1 15h16"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>',
@@ -81,7 +84,7 @@ function nutrition(values, goals) {
 }
 
 function chart(points, color, label, maximum = Math.max(1, ...points.map(([, value]) => value))) {
-  return `<div class="chart ${color}" role="group" aria-label="${html(label)}">${points.map(([text, value]) => `<div class="chart-column"><span>${number(value)}</span><div class="chart-track"><i style="--bar:${Math.min(100, 100 * value / maximum)}%"></i></div><small>${html(text)}</small></div>`).join('')}</div>`;
+  return `<div class="chart ${color}" role="group" aria-label="${html(label)}">${points.map(([text, value, selected]) => `<div class="chart-column"${selected ? ' aria-current="date"' : ''}><span>${number(value)}</span><div class="chart-track"><i style="--bar:${Math.min(100, 100 * value / maximum)}%"></i></div><small>${html(text)}</small></div>`).join('')}</div>`;
 }
 
 function table(columns, rows, label) {
@@ -102,8 +105,8 @@ function pagination({ current, count }, target) {
   }).join('')}</nav>`;
 }
 
-function recipeCard(recipe, returnTo = '') {
-  return `<a class="recipe-card" data-route href="${url(lifePath + 'recette.html', { id: recipe.id, ...(returnTo ? { from: returnTo } : {}) })}">
+function recipeCard(recipe, returnTo = '', params = {}) {
+  return `<a class="recipe-card" data-route href="${url(lifePath + 'recette.html', { ...params, id: recipe.id, ...(returnTo ? { from: returnTo } : {}) })}">
     ${photo(recipe)}<div class="recipe-card-body"><span class="eyebrow">${html(recipe.category)}</span><h3>${html(recipe.name)}</h3><div class="recipe-meta"><span>${icon('clock')}${recipe.prep + recipe.cook} min</span><strong>${recipe.kcal} kcal</strong></div>
     <div class="recipe-macros">P ${number(recipe.protein)} g · G ${number(recipe.carbs)} g · L ${number(recipe.fat)} g</div></div></a>`;
 }

@@ -5,10 +5,10 @@ Maquette frontend responsive en français. Ouvrez [index.html](index.html) pour 
 ## Accès directs
 
 - [NutriLife](nutrilife/index.html) pour les recettes, le planning, le journal, les courses et les préférences.
-- [NutriAdmin](nutriadmin/index.html) pour les aliments, les ingrédients, les recettes et les utilisateurs.
+- [NutriAdmin](nutriadmin/index.html) pour le catalogue des aliments utilisés dans les recettes, les recettes et les utilisateurs.
 - [Planning](impression/planning.html), [journal](impression/journal.html) et [courses](impression/courses.html) pour l’impression A4. Les boutons d’impression des pages NutriLife ouvrent la période ou la liste sélectionnée.
 
-Le [planificateur](nutrilife/planning.html) affiche les recettes du jour sélectionné et sa liste de courses. La liste de la semaine est accessible dans le même panneau. L’import actualise les quantités issues des repas et conserve les articles saisis à la main. Sur mobile, le bouton « Liste de courses » ouvre la liste en bas de l’écran.
+Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélectionné. Ajoutez un repas depuis la fiche de sa recette. La [liste de courses](nutrilife/courses.html) se remplit automatiquement à partir des ingrédients et des portions des repas prévus ce jour-là. Les articles ajoutés à la main restent dans la liste. Sur mobile, le bouton « Liste de courses » ouvre la liste en bas de l’écran.
 
 ## Structure
 

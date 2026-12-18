@@ -51,25 +51,24 @@ const foods = [
   ['chicken', 'Poulet', 165, 31, 0, 3.6, []],
   ['couscous', 'Semoule de couscous', 364, 12, 73, 1.5, ['Gluten']],
   ['chickpeas', 'Pois chiches cuits', 164, 8.9, 27.4, 2.6, []],
-  ['egg', 'Œuf', 143, 12.6, 0.7, 9.5, ['Œuf']],
+  ['egg', 'Œuf', 143, 12.6, 0.7, 9.5, ['Œuf'], 'pièce'],
   ['tuna', 'Thon au naturel', 116, 26, 0, 0.8, ['Poisson']],
   ['bread', 'Pain de blé', 265, 9, 49, 3.2, ['Gluten']],
-  ['pepper', 'Poivron vert', 20, 0.9, 4.6, 0.2, []],
+  ['pepper', 'Poivron vert', 20, 0.9, 4.6, 0.2, [], 'pièce'],
   ['tomato', 'Tomate', 18, 0.9, 3.9, 0.2, []],
-  ['merguez', 'Merguez', 300, 16, 2, 25, []],
-  ['pastry', 'Feuille de malsouka', 300, 8, 55, 5, ['Gluten']],
+  ['merguez', 'Merguez', 300, 16, 2, 25, [], 'pièce'],
+  ['pastry', 'Feuille de malsouka', 300, 8, 55, 5, ['Gluten'], 'pièce'],
   ['flour', 'Farine de blé', 364, 10, 76, 1, ['Gluten']],
-  ['oil', 'Huile d’olive', 884, 0, 0, 100, []],
+  ['oil', 'Huile d’olive', 884, 0, 0, 100, [], 'ml'],
   ['carrot', 'Carotte', 41, 0.9, 9.6, 0.2, []],
   ['zucchini', 'Courgette', 17, 1.2, 3.1, 0.3, []],
   ['yogurt', 'Yaourt nature', 62, 4, 5, 3, ['Lait']],
-  ['orange', 'Orange', 47, 0.9, 12, 0.1, []],
-].map(([id, name, kcal, protein, carbs, fat, allergens]) => ({
-  id, name, kcal, protein, carbs, fat, allergens, description: 'Valeurs nutritionnelles pour 100 g de ' + name.toLowerCase() + '.',
-}));
-
-const ingredients = foods.map(({ id, name }) => ({
-  id, name, food: id, unit: ['egg', 'pepper', 'merguez', 'pastry', 'orange'].includes(id) ? 'pièce' : id === 'oil' ? 'ml' : 'g',
+  ['orange', 'Orange', 47, 0.9, 12, 0.1, [], 'pièce'],
+  ['date-fruit', 'Datte Deglet Nour', 282, 2, 75, 0.4, [], 'g', 'Datte séchée dénoyautée.'],
+  ['cumin', 'Cumin moulu', 375, 18, 44, 22, [], 'c. à café', 'Épice moulue.'],
+].map(([id, name, kcal, protein, carbs, fat, allergens, unit = 'g', description]) => ({
+  id, name, kcal, protein, carbs, fat, allergens, unit,
+  description: description || 'Valeurs nutritionnelles pour 100 g de ' + name.toLowerCase() + '.',
 }));
 
 const recipes = [
@@ -84,7 +83,7 @@ const recipes = [
   id, name, description, category: categories[category], prep, cook, servings: 1, published: id !== 'yogurt-orange',
   image: id === 'yogurt-orange' ? '' : id + '.webp',
   ...Object.fromEntries(macroKeys.map((key, index) => [key, values[index]])),
-  items: items.map(([ingredient, qty]) => ({ ingredient, qty, unit: ingredients.find((item) => item.id === ingredient).unit })),
+  items: items.map(([ingredient, qty]) => ({ ingredient, qty, unit: foods.find((item) => item.id === ingredient).unit })),
   steps,
 }));
 
@@ -103,7 +102,7 @@ const makeId = () => 'demo-' + ++sequence;
 const entry = (date, slot, recipe, portions = 1) => ({ id: makeId(), date, slot, recipe, portions });
 
 const state = {
-  foods, ingredients, recipes, users,
+  foods, recipes, users,
   profile: { name: users[0].name, email: users[0].email, city: 'Sousse', diet: 'Omnivore', allergens: ['Poisson'] },
   goals: { weight: 68, height: 168, age: 27, activity: activityLevels[2], objective: objectives[1], ...mockTargets[1] },
   plan: [
@@ -137,10 +136,7 @@ function record(collection, id) {
 }
 
 function recipeAllergens(recipe) {
-  return [...new Set(recipe.items.flatMap(({ ingredient }) => {
-    const item = record('ingredients', ingredient);
-    return record('foods', item?.food)?.allergens || [];
-  }))];
+  return [...new Set(recipe.items.flatMap(({ ingredient }) => record('foods', ingredient)?.allergens || []))];
 }
 
 function totals(entries) {
@@ -163,25 +159,21 @@ function shoppingItems(entries) {
     const recipe = record('recipes', meal.recipe);
     if (!recipe) continue;
     for (const { ingredient, qty, unit } of recipe.items) {
-      const name = record('ingredients', ingredient)?.name;
+      const name = record('foods', ingredient)?.name;
       if (!name) continue;
       const key = ingredient + ':' + unit;
-      if (!items.has(key)) items.set(key, { id: makeId(), name, qty: 0, unit, done: false });
+      if (!items.has(key)) items.set(key, { name, qty: 0, unit });
       items.get(key).qty += qty * meal.portions / recipe.servings;
     }
   }
   return [...items.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 }
 
-const demoItems = shoppingItems(weekEntries(monday(today)));
-demoItems.forEach((item) => { item.importedQty = item.qty; });
+const demoItems = shoppingItems(weekEntries(monday(today))).map((item) => ({ ...item, id: makeId(), done: false }));
 demoItems.slice(0, 4).forEach((item) => { item.done = true; });
 state.lists.push(
   { id: 'cette-semaine', name: 'Courses de la semaine', date: today, week: monday(today), weekly: true, items: demoItems },
   { id: 'marche', name: 'Marché du week-end', date: shiftDate(today, -7), week: shiftDate(monday(today), -7),
-    items: shoppingItems([entry(today, meals[1], 'mechouia', 2), entry(today, meals[2], 'tabouna')]) },
+    items: shoppingItems([entry(today, meals[1], 'mechouia', 2), entry(today, meals[2], 'tabouna')])
+      .map((item) => ({ ...item, id: makeId(), done: false })) },
 );
-
-state.foods.push({ id: 'date-fruit', name: 'Datte Deglet Nour', description: 'Datte séchée dénoyautée.', kcal: 282, protein: 2, carbs: 75, fat: 0.4, allergens: [] });
-state.foods.push({ id: 'cumin', name: 'Cumin moulu', description: 'Épice moulue.', kcal: 375, protein: 18, carbs: 44, fat: 22, allergens: [] });
-state.ingredients.push({ id: 'cumin', name: 'Cumin moulu', food: 'cumin', unit: 'c. à café' });

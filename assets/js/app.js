@@ -1,13 +1,13 @@
 const lifeNavigation = [
   ['Espace de travail', [
-    ['index','Tableau de bord','dashboard'], ['recettes','Recettes','book'], ['planning','Planificateur','calendar'],
-    ['journal','Journal alimentaire','journal'], ['courses','Listes de courses','basket'],
+    ['index','Tableau de bord','dashboard','Accueil'], ['recettes','Recettes','book'], ['planning','Planificateur','calendar','Planning'],
+    ['journal','Journal alimentaire','journal','Journal'], ['courses','Listes de courses','basket','Courses'],
   ]],
   ['Personnel', [['objectifs','Objectifs nutritionnels','target'], ['profil','Mon profil','user']]],
 ];
 const adminNavigation = [
-  ['Espace de travail', [['index','Tableau de bord','dashboard']]],
-  ['Gestion', [['aliments','Aliments','food'], ['ingredients','Ingrédients','layers'], ['recettes','Recettes','book'], ['utilisateurs','Utilisateurs','users']]],
+  ['Espace de travail', [['index','Tableau de bord','dashboard','Accueil']]],
+  ['Gestion', [['aliments','Aliments','food'], ['recettes','Recettes','book'], ['utilisateurs','Utilisateurs','users']]],
 ];
 
 const pages = {
@@ -27,9 +27,9 @@ const pages = {
   [adminPath + 'aliments.html']: ['Aliments', () => adminList('foods'), 'aliments'],
   [adminPath + 'aliment-creer.html']: ['Ajouter un aliment', (params) => foodForm(params, false), 'aliments'],
   [adminPath + 'aliment-modifier.html']: ['Modifier un aliment', (params) => foodForm(params, true), 'aliments'],
-  [adminPath + 'ingredients.html']: ['Ingrédients', () => adminList('ingredients'), 'ingredients'],
-  [adminPath + 'ingredient-creer.html']: ['Ajouter un ingrédient', (params) => ingredientForm(params, false), 'ingredients'],
-  [adminPath + 'ingredient-modifier.html']: ['Modifier un ingrédient', (params) => ingredientForm(params, true), 'ingredients'],
+  [adminPath + 'ingredients.html']: ['Aliments', () => adminList('foods'), 'aliments'],
+  [adminPath + 'ingredient-creer.html']: ['Ajouter un aliment', (params) => foodForm(params, false), 'aliments'],
+  [adminPath + 'ingredient-modifier.html']: ['Modifier un aliment', (params) => foodForm(params, true), 'aliments'],
   [adminPath + 'recettes.html']: ['Recettes', () => adminList('recipes'), 'recettes'],
   [adminPath + 'recette-creer.html']: ['Créer une recette', (params) => recipeForm(params, false), 'recettes'],
   [adminPath + 'recette-modifier.html']: ['Modifier une recette', (params) => recipeForm(params, true), 'recettes'],
@@ -77,20 +77,31 @@ function layout(body, title, section) {
   const nav = admin ? adminNavigation : lifeNavigation;
   const navSection = nav.flatMap(([, items]) => items).find(([slug]) => slug === section);
   const profileName = admin ? 'Sarra Mansouri' : state.profile.name;
+  const profileUrl = url(admin ? adminPath + 'utilisateur.html' : lifePath + 'profil.html', admin ? { id: 'sarra' } : {});
+  const switchUrl = url(admin ? lifePath + 'index.html' : adminPath + 'index.html');
+  const switchLabel = admin ? 'Ouvrir NutriLife' : 'Ouvrir NutriAdmin';
   const crumbs = navSection && title !== navSection[1]
     ? `<a data-route href="${url(prefix + section + '.html')}">${navSection[1]}</a><span aria-hidden="true">/</span>` : '';
   return `<div class="app-frame ${admin ? 'admin-frame' : 'life-frame'}"><aside class="sidebar">
-    <div class="sidebar-head">${brand(name, prefix + 'index.html')}${iconButton('Ouvrir le menu', 'mobile-menu', 'menu', 'aria-expanded="false" aria-controls="side-navigation"')}</div>
+    <div class="sidebar-head">${brand(name, prefix + 'index.html')}
+      <details class="mobile-profile"><summary class="icon-button" aria-label="Menu du profil de ${html(profileName)}">${avatar(profileName)}</summary>
+        <div class="mobile-profile-links"><strong>${html(profileName)}</strong>
+          <a data-route href="${profileUrl}">${icon('user')}Mon profil</a>
+          ${admin ? '' : `<a data-route href="${url(lifePath + 'objectifs.html')}">${icon('target')}Objectifs nutritionnels</a>`}
+          <a data-route href="${switchUrl}">${icon('open')}${switchLabel}</a>
+          <a data-route href="${url('index.html')}">${icon('logout')}Déconnexion</a>
+        </div>
+      </details></div>
     <div class="sidebar-menu" id="side-navigation"><nav class="navigation" aria-label="Navigation ${name}">
-    ${nav.map(([label, items]) => `<div class="nav-group"><p>${label}</p>${items.map(([slug, text, symbol]) => `<a data-route href="${url(prefix + slug + '.html')}"
-      ${slug === section ? 'class="active" aria-current="' + (active.path === prefix + slug + '.html' ? 'page' : 'location') + '"' : ''}>${icon(symbol)}${text}</a>`).join('')}</div>`).join('')}
+    ${nav.map(([label, items]) => `<div class="nav-group${label === 'Personnel' ? ' nav-personal' : ''}"><p>${label}</p>${items.map(([slug, text, symbol, short]) => `<a data-route href="${url(prefix + slug + '.html')}"
+      ${slug === section ? 'class="active" aria-current="' + (active.path === prefix + slug + '.html' ? 'page' : 'location') + '"' : ''}>${icon(symbol)}${short ? `<span class="nav-full-label">${text}</span><span class="nav-short-label">${short}</span>` : text}</a>`).join('')}</div>`).join('')}
       <div class="nav-group logout"><a data-route href="${url('index.html')}">${icon('logout')}Déconnexion</a></div>
     </nav><div class="sidebar-bottom">
-      <div class="workspace-switch"><a data-route href="${url(admin ? lifePath + 'index.html' : adminPath + 'index.html')}">${admin ? 'Ouvrir NutriLife' : 'Ouvrir NutriAdmin'}${icon('open')}</a></div>
-      <a class="account-link" data-route href="${url(admin ? adminPath + 'utilisateur.html' : lifePath + 'profil.html', admin ? { id: 'sarra' } : {})}">${avatar(profileName)}<span><strong>${html(profileName)}</strong><small>${admin ? 'Administration' : 'Mon profil'}</small></span>${icon('right')}</a>
+      <div class="workspace-switch"><a data-route href="${switchUrl}">${switchLabel}${icon('open')}</a></div>
+      <a class="account-link" data-route href="${profileUrl}">${avatar(profileName)}<span><strong>${html(profileName)}</strong><small>${admin ? 'Administration' : 'Mon profil'}</small></span>${icon('right')}</a>
     </div></div></aside>
     <div class="workspace"><header class="topbar"><nav class="breadcrumb" aria-label="Fil d’Ariane"><a data-route href="${url(prefix + 'index.html')}">${name}</a><span aria-hidden="true">/</span>${crumbs}<strong aria-current="page">${title}</strong></nav>
-    <div class="topbar-account"><span class="demo-label"><i></i>Données de démo</span><a data-route href="${url(admin ? adminPath + 'utilisateur.html' : lifePath + 'profil.html', admin ? { id: 'sarra' } : {})}" aria-label="Profil de ${html(profileName)}">${avatar(profileName)}</a></div></header>
+    <div class="topbar-account"><span class="demo-label"><i></i>Données de démo</span><a data-route href="${profileUrl}" aria-label="Profil de ${html(profileName)}">${avatar(profileName)}</a></div></header>
     <main class="content" id="main">${body}</main></div></div>`;
 }
 
@@ -110,7 +121,7 @@ function render(navigate = false) {
   const id = focused?.dataset?.id;
   app.innerHTML = skip + (isWorkspace ? layout(body, title, section) : body);
 
-  if ([lifePath + 'planning.html', lifePath + 'index.html'].includes(active.path)) revealPlannerDay();
+  revealPlannerDay();
 
   if (navigate) {
     if (previousPath !== active.path) window.scrollTo(0, 0);
@@ -131,13 +142,6 @@ routeActions.skip = () => {
   const main = document.querySelector('#main');
   main.tabIndex = -1;
   main.focus();
-};
-
-routeActions['mobile-menu'] = (control) => {
-  const menu = document.querySelector('#side-navigation');
-  const open = menu.classList.toggle('open');
-  control.setAttribute('aria-expanded', String(open));
-  control.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
 };
 
 function updateResults(target) {
@@ -163,6 +167,8 @@ function updateFilter(control) {
 }
 
 document.addEventListener('click', (event) => {
+  const profile = document.querySelector('.mobile-profile[open]');
+  if (profile && !profile.contains(event.target)) profile.open = false;
   const control = event.target.closest('[data-action]');
   if (control && routeActions[control.dataset.action]) {
     event.preventDefault();
@@ -177,6 +183,14 @@ document.addEventListener('click', (event) => {
   }
   if (!event.target.closest('.row-actions')) {
     document.querySelectorAll('.row-actions[open]').forEach((menu) => { menu.open = false; });
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  const profile = event.target.closest('.mobile-profile[open]');
+  if (profile && event.key === 'Escape') {
+    profile.open = false;
+    profile.querySelector('summary').focus();
   }
 });
 
