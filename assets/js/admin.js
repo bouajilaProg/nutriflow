@@ -309,7 +309,7 @@ formActions.recipe = async (form, submitter) => {
 };
 
 function userPage(params) {
-  const user = record('users', params.get('id') || 'amira');
+  const user = record('users', params.get('id') || (workspaceSession ? String(workspaceSession.id) : 'amira'));
   if (!user) return missing('Retour aux utilisateurs', adminPath + 'utilisateurs.html');
   return `<div class="back-link">${link('Tous les utilisateurs', adminPath + 'utilisateurs.html', {}, 'plain', 'left')}</div>
     ${heading('Fiche utilisateur', 'Informations personnelles et accès au compte.')}
@@ -322,7 +322,18 @@ function userPage(params) {
 routeActions['user-status'] = ({ dataset }) => {
   const user = record('users', dataset.id);
   const label = user.active ? 'Désactiver' : 'Activer';
-  confirmAction(label + ' ce compte ?', 'Compte de ' + user.name + ' · ' + user.email, () => {
+  confirmAction(label + ' ce compte ?', 'Compte de ' + user.name + ' · ' + user.email, async () => {
+    if (workspaceSession) {
+      const response = await fetch(root + 'api/admin/users/' + user.id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': workspaceSession.token },
+        body: JSON.stringify({ active: !user.active }),
+      });
+      if (!response.ok) {
+        toast((await response.json()).error || 'Impossible de modifier le compte.');
+        return;
+      }
+    }
     user.active = !user.active;
     render();
     toast(user.active ? 'Compte activé.' : 'Compte désactivé.');

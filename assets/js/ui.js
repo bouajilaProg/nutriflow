@@ -130,7 +130,7 @@ function confirmAction(title, message, action, label = 'Confirmer', destructive 
   modal(title, `<p>${html(message)}</p><div class="actions dialog-actions">${button('Annuler', 'close-dialog', { attrs: 'data-initial-focus' })}${button(label, 'confirm', { style: destructive ? 'danger' : 'primary' })}</div>`);
   routeActions.confirm = () => {
     closeModal();
-    action();
+    return action();
   };
 }
 

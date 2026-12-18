@@ -40,6 +40,30 @@ final readonly class AccountRepository implements UserProviderInterface
         return $class === Account::class;
     }
 
+    public function directory(): array
+    {
+        $rows = $this->connection->fetchAllAssociative('SELECT id, name, email, administrator, active, created_at FROM account ORDER BY created_at DESC, id DESC');
+
+        return array_map(static fn (array $row): array => [
+            'id' => (string) $row['id'],
+            'name' => $row['name'],
+            'email' => $row['email'],
+            'role' => $row['administrator'] ? 'Administrateur' : 'Membre',
+            'active' => (bool) $row['active'],
+            'date' => $row['created_at'],
+        ], $rows);
+    }
+
+    public function setActive(int $id, bool $active): bool
+    {
+        if (!$this->connection->fetchOne('SELECT 1 FROM account WHERE id = ?', [$id])) {
+            return false;
+        }
+        $this->connection->update('account', ['active' => (int) $active], ['id' => $id]);
+
+        return true;
+    }
+
     public function changePassword(int $id, string $hash): void
     {
         $this->connection->update('account', ['password' => $hash], ['id' => $id]);
