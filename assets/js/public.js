@@ -34,7 +34,7 @@ function authPage(register) {
   return `${publicHeader()}<main id="main" class="auth-main public-width">
     <section class="auth-card panel">${heading(register ? 'Créer un compte' : 'Connexion', register ? 'Ouvrez votre espace NutriLife.' : 'Retrouvez votre espace NutriLife.')}
     <form class="stack" data-form="auth" novalidate>
-    ${register ? field('Nom complet', input('name', '', 'autocomplete="name" placeholder="Amira Ben Salem" required maxlength="80"')) : ''}
+    ${register ? field('Nom complet', input('name', '', 'autocomplete="name" placeholder="Arij Ben Salem" required maxlength="80"')) : ''}
     ${field('Adresse e-mail', input('email', '', 'type="email" autocomplete="email" placeholder="vous@example.com" required'))}
     ${field('Mot de passe', input('password', '', `type="password" autocomplete="${register ? 'new-password' : 'current-password'}" ${register ? 'minlength="8" placeholder="Au moins 8 caractères"' : ''} required`))}
     ${register ? field('Confirmer le mot de passe', input('confirmation', '', 'type="password" autocomplete="new-password" required'))

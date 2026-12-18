@@ -190,6 +190,19 @@ h1:focus, main:focus { outline: none; }
 .calorie-ring span, .calorie-ring small { color: var(--muted); font-size: .74rem; }
 .macro-lines { display: grid; gap: 12px; flex: 1; }
 .macro-lines .between { gap: 4px; flex-wrap: wrap; }
+@media (width > 850px) {
+  .calorie-overview { max-width: none; margin-inline: 0; }
+  .calorie-overview .calorie-ring { width: clamp(150px, 13vw, 192px); padding: 12px; }
+}
+@media (width > 1050px) {
+  .calorie-overview {
+    grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+    grid-template-areas: 'ring macros' 'picker macros';
+    gap: 16px clamp(24px, 4vw, 64px);
+  }
+  .calorie-overview .macro-lines { gap: 22px; }
+  .calorie-overview .macro-lines progress { height: 10px; }
+}
 progress { display: block; width: 100%; height: 8px; margin-top: 6px; border: none; border-radius: 99px; overflow: hidden; accent-color: var(--fill, #5b8539); background: #e9eee4; }
 progress::-webkit-progress-bar { background: #e9eee4; }
 progress::-webkit-progress-value { background: var(--fill, #5b8539); border-radius: 99px; }
@@ -332,7 +345,6 @@ legend { padding: 0; margin-bottom: 7px; }
 .pagination .button { width: 42px; padding-inline: 0; }
 
 .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.publication-metrics.macro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stat-card { display: grid; gap: 6px; }
 .stat-card .between > svg { color: var(--green); }
 .stat-card strong { font: 800 clamp(1.85rem, 3.4vw, 3.2rem)/1.05 var(--heading); margin-top: 4px; }
@@ -423,6 +435,11 @@ dialog > .dialog-actions { margin-top: 17px; }
   .public-width, .public-nav { width: calc(100% - 36px); }
 }
 @media screen and (width < 768px) {
+  .page-heading > .actions:has(> .admin-create-link) { display: contents; }
+  .admin-frame .content:has(.admin-create-link) { padding-bottom: calc(var(--mobile-nav-height) + 78px); }
+  .admin-create-link { position: fixed; z-index: 3; right: max(16px, env(safe-area-inset-right)); bottom: calc(var(--mobile-nav-height) + 13px); width: 54px; min-height: 54px; padding: 0; border-radius: 50%; box-shadow: 0 6px 20px #263c1c33; }
+  .admin-create-link span { display: none; }
+  .admin-create-link svg { width: 24px; height: 24px; }
   .admin-results-table { display: none; }
   .admin-results-cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   .admin-result-card { min-width: 0; padding: 9px 12px 11px; border: 1px solid var(--line); border-radius: 11px; }
@@ -464,7 +481,10 @@ dialog > .dialog-actions { margin-top: 17px; }
   .recipe-card-body { padding: 10px; }
   .recipe-meta { flex-wrap: wrap; gap: 3px 8px; }
   .detail-grid, .dashboard-grid { grid-template-columns: 1fr; gap: 12px; }
-  .macro-grid, .stats-grid, .form-grid.four-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .macro-grid, .form-grid.four-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-grid { gap: 7px; }
+  .stat-card { padding: 10px 8px; font-size: clamp(.72rem, 3vw, .9rem); }
+  .stat-card .tile-icon { width: 32px; height: 32px; }
   .meal-row { gap: 7px; }
   .meal-tail .actions { gap: 4px; }
   .meal-tail .icon-button { width: 34px; min-height: 34px; }
@@ -586,6 +606,11 @@ body:has(.planner-shopping-sheet[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
+}
+@media screen and (width < 768px) and (prefers-reduced-motion: no-preference) {
+  .admin-create-link, .admin-create-panel { view-transition-name: admin-create; }
+  ::view-transition-group(admin-create) { animation-duration: 250ms; }
+  ::view-transition-old(admin-create), ::view-transition-new(admin-create) { animation-duration: 250ms; }
 }
 @page { size: A4 portrait; margin: 12mm; }
 @media print {

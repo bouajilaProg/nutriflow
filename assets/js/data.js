@@ -88,13 +88,13 @@ const recipes = [
 }));
 
 const users = [
-  ['amira', 'Amira Ben Salem', 'amira.bensalem@example.com', 'Membre', -4, true],
-  ['sarra', 'Sarra Mansouri', 'sarra.mansouri@example.com', 'Administrateur', -38, true],
-  ['yassine', 'Yassine Trabelsi', 'yassine.trabelsi@example.com', 'Membre', -1, true],
-  ['mariem', 'Mariem Gharbi', 'mariem.gharbi@example.com', 'Membre', -3, true],
-  ['ines', 'Inès Ben Amor', 'ines.benamor@example.com', 'Membre', -6, true],
-  ['sofiene', 'Sofiene Jebali', 'sofiene.jebali@example.com', 'Membre', -8, false],
-  ['lina', 'Lina Bouazizi', 'lina.bouazizi@example.com', 'Membre', -11, true],
+  ['amira', 'Arij Ben Salem', 'amira.bensalem@example.com', 'Membre', -4, true],
+  ['sarra', 'Arij Mansouri', 'sarra.mansouri@example.com', 'Administrateur', -38, true],
+  ['yassine', 'Imed Trabelsi', 'yassine.trabelsi@example.com', 'Membre', -1, true],
+  ['mariem', 'Arij Gharbi', 'mariem.gharbi@example.com', 'Membre', -3, true],
+  ['ines', 'Arij Ben Amor', 'ines.benamor@example.com', 'Membre', -6, true],
+  ['sofiene', 'Imed Jebali', 'sofiene.jebali@example.com', 'Membre', -8, false],
+  ['lina', 'Arij Bouazizi', 'lina.bouazizi@example.com', 'Membre', -11, true],
 ].map(([id, name, email, role, offset, active]) => ({ id, name, email, role, date: shiftDate(today, offset), active }));
 
 let sequence = 0;
@@ -122,8 +122,8 @@ const state = {
         entry(date, meals[3], 'tabouna')];
     }).flat(),
   ],
-  comments: { couscous: [{ id: makeId(), name: 'Mariem Gharbi', rating: 4.5, text: 'J’ajoute les courgettes en fin de cuisson pour garder leur texture.' },
-    { id: makeId(), name: 'Amira Ben Salem', rating: 3.5, text: 'La semoule à la vapeur fait vraiment la différence.', own: true }] },
+  comments: { couscous: [{ id: makeId(), name: users.find(({ id }) => id === 'mariem').name, rating: 4.5, text: 'J’ajoute les courgettes en fin de cuisson pour garder leur texture.' },
+    { id: makeId(), name: users[0].name, rating: 3.5, text: 'La semoule à la vapeur fait vraiment la différence.', own: true }] },
   lists: [],
 };
 

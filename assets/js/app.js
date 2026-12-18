@@ -53,7 +53,55 @@ function readLocation() {
 
 let active = readLocation();
 let renderedPath;
+let keepDemoSession = false;
+const demoSessionKey = 'nutriflow:demo:v1:' + root.pathname;
+const mobileCreate = matchMedia('screen and (width < 768px)');
 app.insertAdjacentHTML('afterend', '<dialog id="dialog" aria-labelledby="dialog-title"></dialog><div id="toast" class="toast" role="status" aria-live="polite"></div>');
+
+function saveDemoSession() {
+  const lists = state.lists.map((list) => list.excluded ? { ...list, excluded: [...list.excluded] } : list);
+  try {
+    sessionStorage.setItem(demoSessionKey, JSON.stringify({
+      state: { ...state, lists }, sequence, catalogue, adminFilters, servings: [...servingSelections],
+    }));
+    keepDemoSession = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function restoreDemoSession() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(demoSessionKey));
+    if (!saved) return false;
+    for (const list of saved.state.lists) {
+      if (list.excluded) list.excluded = new Set(list.excluded);
+    }
+    Object.assign(state, saved.state);
+    sequence = saved.sequence;
+    Object.assign(catalogue, saved.catalogue);
+    Object.assign(adminFilters, saved.adminFilters);
+    servingSelections.clear();
+    for (const [id, portions] of saved.servings) servingSelections.set(id, portions);
+    keepDemoSession = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function prepareCreateNavigation() {
+  if (location.protocol === 'file:' || !saveDemoSession()) return false;
+  if (!document.querySelector('#admin-create-transition')) {
+    const style = document.createElement('style');
+    style.id = 'admin-create-transition';
+    style.media = 'screen and (width < 768px) and (prefers-reduced-motion: no-preference)';
+    style.textContent = '@view-transition { navigation: auto; }';
+    document.head.append(style);
+  }
+  return true;
+}
 
 function browserAddress(target) {
   return location.protocol === 'file:' ? '#/' + localPath(target) + target.search + target.hash : target.href;
@@ -76,7 +124,7 @@ function layout(body, title, section) {
   const name = admin ? 'NutriAdmin' : 'NutriLife';
   const nav = admin ? adminNavigation : lifeNavigation;
   const navSection = nav.flatMap(([, items]) => items).find(([slug]) => slug === section);
-  const profileName = admin ? 'Sarra Mansouri' : state.profile.name;
+  const profileName = admin ? record('users', 'sarra').name : state.profile.name;
   const profileUrl = url(admin ? adminPath + 'utilisateur.html' : lifePath + 'profil.html', admin ? { id: 'sarra' } : {});
   const switchUrl = url(admin ? lifePath + 'index.html' : adminPath + 'index.html');
   const switchLabel = admin ? 'Ouvrir NutriLife' : 'Ouvrir NutriAdmin';
@@ -177,6 +225,7 @@ document.addEventListener('click', (event) => {
   }
   const linkElement = event.target.closest('a[data-route]');
   if (linkElement && event.button === 0 && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+    if (linkElement.matches('.admin-create-link') && mobileCreate.matches && prepareCreateNavigation()) return;
     event.preventDefault();
     go(null, null, new URL(linkElement.href));
     return;
@@ -226,4 +275,20 @@ window.addEventListener('popstate', () => {
   render(true);
 });
 
+window.addEventListener('pagehide', () => {
+  if (keepDemoSession) saveDemoSession();
+});
+
+window.addEventListener('pageshow', ({ persisted }) => {
+  if (persisted && restoreDemoSession()) {
+    active = readLocation();
+    render();
+  }
+});
+
+if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+  try { sessionStorage.removeItem(demoSessionKey); } catch { /* Storage may be unavailable. */ }
+} else {
+  restoreDemoSession();
+}
 render();

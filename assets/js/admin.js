@@ -21,27 +21,20 @@ const publication = (recipe) => badge(recipe.published ? 'Publiée' : 'Brouillon
 const userStatus = (user) => badge(user.active ? 'Actif' : 'Inactif', user.active ? 'green' : 'warning');
 
 function adminDashboard() {
-  const published = state.recipes.filter((recipe) => recipe.published).length;
-  const drafts = state.recipes.length - published;
-  const publicationRate = state.recipes.length ? 100 * published / state.recipes.length : 0;
   const registrations = Array.from({ length: 7 }, (_, index) => {
     const day = shiftDate(today, index - 6);
     return [dateLabel(day, { weekday: 'short' }), state.users.filter((user) => user.date === day).length];
   });
   return `${heading('Tableau de bord', 'Suivez le catalogue et l’activité des comptes NutriAdmin.')}
     <div class="stats-grid">${Object.entries(adminLists).map(([key, info]) => `<a class="panel stat-card" data-route href="${url(adminPath + info.path + '.html')}"><div class="between"><span class="tile-icon">${icon(info.icon)}</span>${icon('open')}</div><strong>${state[key].length}</strong><span>${info.title}</span></a>`).join('')}</div>
-    <div class="detail-grid spaced">
-      <section class="panel">${sectionHead('Inscriptions récentes', 'Comptes créés ces sept derniers jours')}${chart(registrations, 'green-chart', 'Inscriptions par jour', Math.max(3, ...registrations.map(([, count]) => count)))}</section>
-      <section class="panel">${sectionHead('Publication des recettes', `${number(publicationRate)} % publiées`)}
-        ${progress(published, state.recipes.length, 'Part des recettes publiées')}
-        <div class="macro-grid publication-metrics"><div class="macro"><span>Publiées</span><strong>${published}</strong></div>
-          <div class="macro"><span>Brouillons</span><strong>${drafts}</strong></div></div></section></div>`;
+    <section class="panel spaced">${sectionHead('Inscriptions récentes', 'Comptes créés ces sept derniers jours')}${chart(registrations, 'green-chart', 'Inscriptions par jour', Math.max(3, ...registrations.map(([, count]) => count)))}</section>`;
 }
 
 function adminList(collection) {
   const info = adminLists[collection];
   const filters = adminFilters[collection];
-  return `${heading(info.title, info.subtitle, info.create ? link(info.create, adminPath + info.item + '-creer.html', {}, 'primary', 'plus') : '')}
+  const create = info.create ? `<a class="button primary admin-create-link" data-route href="${url(adminPath + info.item + '-creer.html')}" aria-label="${html(info.create)}">${icon('plus')}<span>${html(info.create)}</span></a>` : '';
+  return `${heading(info.title, info.subtitle, create)}
     <div class="panel filter-bar" data-filter="${collection}">
       ${field('Rechercher', input('q', filters.q, 'type="search" placeholder="Rechercher par nom"'))}
       ${field(info.filter, select('filter', info.filters, filters.filter, { placeholder: 'Tous' }))}
@@ -95,7 +88,8 @@ function adminRow(collection, item) {
     actions = link('Voir', adminPath + 'utilisateur.html', { id }, 'plain', 'open') +
       button(item.active ? 'Désactiver' : 'Activer', 'user-status', { id, style: item.active ? 'text-danger' : 'plain' });
   }
-  return [...cells, `<details class="row-actions"><summary class="icon-button" title="Actions" aria-label="Actions pour ${html(item.name)}">${icon('dots')}</summary><div class="row-menu">${actions}</div></details>`];
+  const actionLabel = collection === 'users' ? `${item.name} (${item.email})` : item.name;
+  return [...cells, `<details class="row-actions"><summary class="icon-button" title="Actions" aria-label="Actions pour ${html(actionLabel)}">${icon('dots')}</summary><div class="row-menu">${actions}</div></details>`];
 }
 
 routeActions['reset-admin'] = ({ dataset }) => {
@@ -142,7 +136,7 @@ function foodForm(params, edit) {
   if (!item) return missing('Retour aux aliments', adminPath + 'aliments.html');
   return `${heading(edit ? 'Modifier un aliment' : 'Ajouter un aliment', edit ? item.name : 'Renseignez un nouvel aliment de référence.')}
     <form class="stack form-page" data-form="food" data-id="${item.id || ''}" novalidate>
-    <section class="panel stack">${sectionHead('Informations générales')}
+    <section class="panel stack${edit ? '' : ' admin-create-panel'}">${sectionHead('Informations générales')}
     ${field('Nom de l’aliment', input('name', item.name, 'required maxlength="80"'))}
     ${field('Unité par défaut dans les recettes', select('unit', units, item.unit || 'g', { attrs: 'required' }))}
     ${field('Description', textarea('description', item.description, 'rows="3" maxlength="500"'))}</section>
@@ -211,7 +205,7 @@ function recipeForm(params, edit) {
   const ingredientOptions = adminChoiceOptions(state.foods);
   return `${heading(edit ? 'Modifier une recette' : 'Créer une recette', edit ? item.name : 'Composez la fiche et choisissez son statut de publication.')}
     <form class="stack" data-form="recipe" data-id="${item.id || ''}" novalidate>
-    <div class="detail-grid"><section class="panel stack">${sectionHead('Informations générales')}
+    <div class="detail-grid"><section class="panel stack${edit ? '' : ' admin-create-panel'}">${sectionHead('Informations générales')}
       ${field('Nom de la recette', input('name', item.name, 'required maxlength="100"'))}
       ${field('Description', textarea('description', item.description, 'required rows="3" maxlength="500"'))}
       ${field('Catégorie', select('category', categories, item.category, { placeholder: 'Choisir une catégorie', attrs: 'required' }))}
@@ -277,7 +271,8 @@ routeActions['remove-recipe-row'] = (control) => {
   if (region.dataset.rows === 'ingredient') updateRecipeAllergens(form);
 };
 
-formActions.recipe = (form, submitter) => {
+formActions.recipe = async (form, submitter) => {
+  if (form.dataset.saving) return;
   const data = new FormData(form);
   const values = {};
   for (const key of ['name','description','category']) values[key] = data.get(key).trim();
@@ -288,9 +283,27 @@ formActions.recipe = (form, submitter) => {
     ingredient: selectedListOption(control).dataset.id, qty: +quantities[index], unit: selectedUnits[index],
   }));
   values.steps = data.getAll('step').map((step) => step.trim());
-  const oldImage = record('recipes', form.dataset.id)?.image;
-  values.image = form.elements.image.dataset.preview || oldImage || '';
-  if (oldImage?.startsWith('blob:') && oldImage !== values.image) URL.revokeObjectURL(oldImage);
+  const imageInput = form.elements.image;
+  const image = imageInput.files[0];
+  values.image = record('recipes', form.dataset.id)?.image || '';
+  if (image) {
+    form.dataset.saving = 'true';
+    try {
+      values.image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reader.onabort = reject;
+        reader.readAsDataURL(image);
+      });
+    } catch {
+      if (form.isConnected) toast('Impossible de lire cette image.');
+      return;
+    } finally {
+      delete form.dataset.saving;
+    }
+    if (!form.isConnected || imageInput.files[0] !== image) return;
+    URL.revokeObjectURL(imageInput.dataset.preview);
+  }
   values.published = submitter?.value === 'publish';
   saveRecord('recipes', form.dataset.id, values, values.published ? 'Recette publiée.' : 'Brouillon enregistré.');
 };
