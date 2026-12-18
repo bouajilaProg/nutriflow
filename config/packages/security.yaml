@@ -8,6 +8,8 @@ security:
         main:
             lazy: true
             provider: accounts
+            entry_point: App\Modules\Accounts\AuthenticationResponses
+            access_denied_handler: App\Modules\Accounts\AuthenticationResponses
             form_login:
                 login_path: login
                 check_path: login

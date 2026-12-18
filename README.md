@@ -60,3 +60,7 @@ Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélection
 - [assets/js/app.js](assets/js/app.js) relie les écrans aux URL et aux événements.
 
 L’interface utilise HTML, CSS et JavaScript natif, avec des images et polices locales. Aucun outil de compilation, serveur, compte ou service externe n’est requis. Les formulaires, la connexion et les objectifs nutritionnels utilisent des scénarios de démonstration. Les licences des polices se trouvent dans [assets/fonts](assets/fonts).
+
+## API Symfony
+
+Le [contrat OpenAPI](docs/openapi.yaml) décrit les ressources JSON utilisées par l’interface. Après connexion, `GET /api/workspace` fournit les sections disponibles, leur révision et le jeton CSRF. Pour une modification, transmettre le jeton dans `X-CSRF-Token` et utiliser la révision lue avec la section.

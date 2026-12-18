@@ -9,17 +9,19 @@ use App\Modules\Shared\InvalidPayload;
 use App\Modules\Shared\WorkspaceSections;
 use App\Modules\Shared\WorkspaceStore;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class WorkspaceApiController extends AbstractController
 {
     #[Route('/api/workspace', name: 'api_workspace', methods: ['GET'])]
-    public function read(#[CurrentUser] Account $account, WorkspaceSections $sections): JsonResponse
+    public function read(#[CurrentUser] Account $account, WorkspaceSections $sections, CsrfTokenManagerInterface $csrf): JsonResponse
     {
-        return $this->json(['sections' => $sections->snapshot($account)]);
+        return $this->json(['sections' => $sections->snapshot($account), 'csrfToken' => $csrf->getToken('workspace')->getValue()]);
     }
 
     #[Route('/api/workspace/{name}', name: 'api_workspace_update', requirements: ['name' => '[a-z]+'], methods: ['PUT'])]
@@ -40,6 +42,8 @@ final class WorkspaceApiController extends AbstractController
                 throw new InvalidPayload('Révision ou valeur manquante.');
             }
             $value = $section->validate($body['value'], $account);
+        } catch (JsonException) {
+            return $this->json(['error' => 'Requête JSON invalide.'], 422);
         } catch (\InvalidArgumentException $exception) {
             return $this->json(['error' => $exception->getMessage()], 422);
         }

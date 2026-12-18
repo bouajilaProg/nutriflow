@@ -179,10 +179,12 @@ Commit `b8242f0`.
 
 ### 16. `docs: document local setup and verification`
 
-- [ ] Document Compose startup, local credentials, fixtures, migrations, verification, logs and persistent storage.
+Commit `7111119`.
+
+- [x] Document Compose startup, local credentials, fixtures, migrations, verification, logs and persistent storage.
 - Follow the README from a clean checkout and verify the dashboard, admin and core member workflows.
 
 ### 17. `docs: publish the OpenAPI contract`
 
-- [ ] Write and validate an OpenAPI specification for the JSON endpoints implemented during the migration. Describe authentication, ownership rules, resource payloads and errors against the running application.
+- [x] Write and validate an OpenAPI specification for the JSON endpoints implemented during the migration. Describe authentication, ownership rules, resource payloads and errors against the running application.
 - Verify the specification against the Symfony router and representative responses.

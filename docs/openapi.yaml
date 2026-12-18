@@ -1,0 +1,401 @@
+openapi: 3.1.1
+info:
+  title: NutriFlow API
+  version: 0.1.0
+  description: >
+    JSON endpoints used by the NutriFlow Symfony application. Sign in through
+    /connexion.html to create a session. Write requests also use the CSRF token
+    returned by GET /api/workspace.
+servers:
+  - url: /
+security:
+  - sessionCookie: []
+paths:
+  /api/workspace:
+    get:
+      operationId: getWorkspace
+      summary: Read the signed-in account's workspace
+      responses:
+        '200':
+          description: Workspace sections and session CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/workspace/{name}:
+    put:
+      operationId: replaceWorkspaceSection
+      summary: Save a versioned workspace section
+      description: >
+        Profile, goals, comments, plan, journal and lists are scoped to the
+        signed-in account. Foods and recipes are shared and writable only by
+        administrators. Users is read-only. Send the latest revision from the
+        workspace response, or zero for a section that has never been saved.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [profile, goals, foods, recipes, comments, plan, journal, lists, users]
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, value]
+              properties:
+                revision:
+                  type: integer
+                  minimum: 0
+                value:
+                  $ref: '#/components/schemas/SectionValue'
+      responses:
+        '200':
+          description: Saved revision.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision]
+                properties:
+                  revision:
+                    type: integer
+                    minimum: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A newer revision already exists. Read the workspace again before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/InvalidPayload'
+  /api/nutrition/targets:
+    get:
+      operationId: getNutritionTargets
+      summary: Get the demonstration targets for a nutrition goal
+      parameters:
+        - name: objective
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [Perdre du poids, Maintenir mon poids, Prendre du poids]
+      responses:
+        '200':
+          description: Calories in kcal and macros in grams.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Nutrients'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/InvalidPayload'
+  /api/account/password:
+    post:
+      operationId: changePassword
+      summary: Change the signed-in account's password
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current, password, confirmation]
+              properties:
+                current:
+                  type: string
+                  format: password
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 72
+                confirmation:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Password changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updated]
+                properties:
+                  updated:
+                    const: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/InvalidPayload'
+  /api/admin/users/{id}:
+    patch:
+      operationId: updateAccountStatus
+      summary: Activate or deactivate a user account
+      description: Requires an administrator. Administrators cannot deactivate their current account.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Updated status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active]
+                properties:
+                  active:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/InvalidPayload'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: NUTRIFLOWSESSID
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Sign-in required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Permission denied or invalid CSRF token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Section or account unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InvalidPayload:
+      description: The payload is malformed or fails business validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    Workspace:
+      type: object
+      required: [sections, csrfToken]
+      properties:
+        csrfToken:
+          type: string
+        sections:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Section'
+    Section:
+      type: object
+      required: [value, revision, writable]
+      properties:
+        value:
+          $ref: '#/components/schemas/SectionValue'
+        revision:
+          type: integer
+          minimum: 0
+        writable:
+          type: boolean
+    SectionValue:
+      description: >
+        The selected section determines the shape. Profile and goals are objects,
+        comments are grouped by recipe ID, and the other sections are arrays.
+        Read the workspace for the current shape, revision and access flag.
+      anyOf:
+        - $ref: '#/components/schemas/Profile'
+        - $ref: '#/components/schemas/Goals'
+        - type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Comment'
+        - type: array
+          items:
+            anyOf:
+              - $ref: '#/components/schemas/Food'
+              - $ref: '#/components/schemas/Recipe'
+              - $ref: '#/components/schemas/Meal'
+              - $ref: '#/components/schemas/ShoppingList'
+              - $ref: '#/components/schemas/User'
+    Profile:
+      type: object
+      required: [name, email, city, diet, allergens]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        city: { type: string }
+        diet: { type: string }
+        allergens:
+          type: array
+          items: { type: string }
+    Goals:
+      allOf:
+        - $ref: '#/components/schemas/Nutrients'
+        - type: object
+          required: [weight, height, age, activity, objective]
+          properties:
+            weight: { type: number }
+            height: { type: number }
+            age: { type: number }
+            activity: { type: string }
+            objective: { type: string }
+    Comment:
+      type: object
+      required: [id, text, rating, own]
+      properties:
+        id: { type: string }
+        text: { type: string }
+        rating: { type: number, minimum: 1, maximum: 5, multipleOf: 0.5 }
+        name: { type: string, readOnly: true }
+        own: { type: boolean, description: 'Only comments marked as owned by the caller are submitted for that account.' }
+    Food:
+      allOf:
+        - $ref: '#/components/schemas/Nutrients'
+        - type: object
+          required: [id, name, unit, description, allergens]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            unit: { type: string }
+            description: { type: string }
+            allergens:
+              type: array
+              items: { type: string }
+    Recipe:
+      allOf:
+        - $ref: '#/components/schemas/Nutrients'
+        - type: object
+          required: [id, name, description, category, prep, cook, servings, published, items, steps]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            description: { type: string }
+            category: { type: string }
+            prep: { type: number }
+            cook: { type: number }
+            servings: { type: number }
+            published: { type: boolean }
+            image: { type: string }
+            items:
+              type: array
+              items:
+                type: object
+                required: [ingredient, qty, unit]
+                properties:
+                  ingredient: { type: string }
+                  qty: { type: number }
+                  unit: { type: string }
+            steps:
+              type: array
+              items: { type: string }
+    Meal:
+      type: object
+      required: [id, date, slot, recipe, portions]
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        slot: { type: string }
+        recipe: { type: string }
+        portions: { type: number, minimum: 0.5, maximum: 100, multipleOf: 0.5 }
+        planId: { type: string, description: 'Optional link from a journal entry to a planned meal.' }
+    ShoppingList:
+      type: object
+      required: [day, items]
+      properties:
+        id: { type: string, readOnly: true }
+        day: { type: string, format: date }
+        excluded:
+          type: array
+          items: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, name, unit]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              unit: { type: string }
+              qty: { type: number, readOnly: true }
+              importedQty: { type: number, readOnly: true }
+              manualQty: { type: number }
+              override: { type: boolean }
+              done: { type: boolean }
+    User:
+      type: object
+      required: [id, name, email, role, active, date]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string }
+        active: { type: boolean }
+        date: { type: string, format: date }
+    Nutrients:
+      type: object
+      required: [kcal, protein, carbs, fat]
+      properties:
+        kcal:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number

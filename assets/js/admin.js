@@ -110,7 +110,7 @@ routeActions['admin-delete'] = ({ dataset }) => {
   confirmAction('Supprimer « ' + item.name + ' » ?', collection === 'recipes'
     ? 'La recette sera retirée du catalogue, du planning et du journal.' : 'Cet élément sera retiré du catalogue.', () => {
     removeById(state[collection], id);
-    if (collection === 'recipes') {
+    if (collection === 'recipes' && !workspaceSession) {
       state.plan = state.plan.filter((meal) => meal.recipe !== id);
       state.journal = state.journal.filter((meal) => meal.recipe !== id);
       delete state.comments[id];

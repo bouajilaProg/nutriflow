@@ -8,6 +8,7 @@ use App\Modules\Accounts\Account;
 use App\Modules\Accounts\AccountRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -24,7 +25,7 @@ final class PasswordController extends AbstractController
         }
         try {
             $body = $request->toArray();
-        } catch (\InvalidArgumentException) {
+        } catch (JsonException|\InvalidArgumentException) {
             return $this->json(['error' => 'Requête invalide.'], 422);
         }
         $current = $body['current'] ?? null;

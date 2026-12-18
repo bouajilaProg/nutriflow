@@ -35,7 +35,7 @@ final class Input
 
     public static function id(mixed $value): string
     {
-        if (!is_string($value) || !preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $value)) {
+        if (!is_string($value) || !preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/', $value) || $value === 'constructor') {
             throw new InvalidPayload('Identifiant invalide.');
         }
 

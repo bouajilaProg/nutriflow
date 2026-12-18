@@ -3,6 +3,7 @@ framework:
     default_locale: fr
     csrf_protection: true
     session:
+        name: NUTRIFLOWSESSID
         cookie_secure: auto
         cookie_httponly: true
         cookie_samesite: lax
