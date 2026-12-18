@@ -1,4 +1,5 @@
 const catalogue = { q: '', category: '', calories: '', time: '', compatible: false, page: 1 };
+const compactCatalogue = matchMedia('(max-width: 640px)');
 const servingSelections = new Map();
 
 function mealRow(meal, tail = '') {
@@ -9,7 +10,7 @@ function mealRow(meal, tail = '') {
 }
 
 function lifeDashboard(params) {
-  return `<div class="dashboard-heading">${heading('Aslema, ' + state.profile.name.split(' ')[0] + ' !', 'Retrouvez vos repas et votre suivi nutritionnel.')}</div>
+  return `<div class="dashboard-heading">${heading('Aslema, ' + state.profile.name.split(' ')[0] + ' !')}</div>
     <div id="dashboard-overview">${dashboardOverview(validDate(params.get('date')))}</div>`;
 }
 
@@ -23,36 +24,28 @@ function dashboardOverview(date) {
     const daily = state.journal.filter((meal) => meal.date === day);
     return [dateLabel(day, { weekday: 'short' }), totals(daily).kcal, day === date];
   });
-  const dayLabel = date === today ? 'Aujourd’hui' : dateText(date);
   const planLink = link('Ouvrir le planning', lifePath + 'planning.html', { week, date }, 'plain', 'open');
-  return `<section class="panel overview-panel">${sectionHead('Mon suivi nutrition', dayLabel)}
+  return `<div class="dashboard-grid"><section class="panel overview-panel">${sectionHead('Mon suivi nutrition')}
       <div class="calorie-overview"><div class="calorie-ring" style="--ratio:${ratio}%"><div><small>Consommées</small><strong>${number(values.kcal)}</strong><span>sur ${number(state.goals.kcal)} kcal</span></div></div>
-      <div class="dashboard-date-picker">${dayNavigation({ week, date }, 'dashboard-day')}</div>
       <div class="macro-lines">${macroKeys.slice(1).map((key, index) => `<div><div class="between"><strong>${macroNames[index + 1]}</strong><small>${number(values[key])} / ${number(state.goals[key])} g</small></div>${progress(values[key], state.goals[key], macroNames[index + 1], 'macro-' + (index + 1))}</div>`).join('')}</div></div></section>
-    <div class="dashboard-grid spaced">
-    <section class="panel dashboard-meal-panel">${sectionHead('Mes repas du jour', dateText(date), planLink)}
+    <section class="panel dashboard-meal-panel">${sectionHead('Mes repas du jour', date === today ? '' : dateText(date), planLink)}
       <div class="dashboard-meals">
         <div>${planned.length ? planned.map((meal) => mealRow(meal, mealConsumedControl(meal, linked.has(meal.id)))).join('') : '<p>Aucun repas prévu pour ce jour.</p>'}</div>
         ${consumedOnly.length ? `<div><h3>Autres repas consommés</h3>${consumedOnly.map((meal) => mealRow(meal)).join('')}</div>` : ''}
       </div></section>
-    <section class="panel dashboard-chart">${sectionHead('Calories de la semaine', weekLabel(week))}${chart(weekly, 'green-chart', 'Apports caloriques sur sept jours, en kcal', Math.max(2200, ...weekly.map(([, value]) => value).filter(Number.isFinite)))}</section>
+    <details class="panel dashboard-chart" ${matchMedia('(min-width: 851px)').matches ? 'open' : ''}>
+      <summary><h2>Calories de la semaine</h2>${icon('right')}</summary>
+      <p>${weekLabel(week)}</p>${chart(weekly, 'green-chart', 'Apports caloriques sur sept jours, en kcal', Math.max(2200, ...weekly.map(([, value]) => value).filter(Number.isFinite)))}</details>
   </div>`;
 }
 
 function refreshDashboard(focus) {
-  document.querySelector('#dashboard-overview').innerHTML = dashboardOverview(validDate(active.params.get('date')));
-  revealPlannerDay();
+  const overview = document.querySelector('#dashboard-overview');
+  const chartOpen = overview.querySelector('.dashboard-chart').open;
+  overview.innerHTML = dashboardOverview(validDate(active.params.get('date')));
+  overview.querySelector('.dashboard-chart').open = chartOpen;
   if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
 }
-
-function selectDashboardDay(date, focus) {
-  const target = new URL(url(active.path, { date }));
-  history.replaceState(null, '', browserAddress(target));
-  active = readLocation();
-  refreshDashboard(focus);
-}
-
-routeActions['dashboard-day'] = ({ dataset }) => selectDashboardDay(dataset.date, '[data-action="dashboard-day"][aria-pressed="true"]');
 
 function matchesPlannedMeal(logged, planned) {
   return logged.planId === planned.id && logged.date === planned.date && logged.recipe === planned.recipe && logged.slot === planned.slot;
@@ -102,7 +95,7 @@ function catalogueResults() {
     (!catalogue.calories || recipe.kcal <= +catalogue.calories) &&
     (!catalogue.time || recipe.prep + recipe.cook <= +catalogue.time) &&
     (!catalogue.compatible || !recipeAllergens(recipe).some((item) => state.profile.allergens.includes(item))));
-  const page = pageSlice(matches, catalogue.page, 12);
+  const page = pageSlice(matches, catalogue.page, compactCatalogue.matches ? 4 : 6);
   const date = validDate(active.params.get('date'), null);
   return `<p class="results-count" role="status">${matches.length} recette(s)</p>${matches.length
     ? `<div class="recipe-grid">${page.items.map((recipe) => recipeCard(recipe, '', date ? { date } : {})).join('')}</div>${pagination(page, 'catalogue')}`
@@ -110,19 +103,25 @@ function catalogueResults() {
 }
 
 function cataloguePage() {
-  return `${heading('Recettes', 'Trouvez un plat selon vos goûts, votre temps et vos préférences.')}
-    <div class="panel filter-bar" data-filter="catalogue">
+  return `${heading('Recettes')}
+    <details class="panel catalogue-filters" ${compactCatalogue.matches ? '' : 'open'}><summary>${icon('search')}Filtrer les recettes</summary>
+    <div class="filter-bar" data-filter="catalogue">
       ${field('Rechercher', input('q', catalogue.q, 'type="search" placeholder="Ex. couscous"'))}
       ${field('Catégorie', select('category', categories, catalogue.category, { placeholder: 'Toutes les catégories' }))}
       ${field('Calories par portion', select('calories', [['300','300 kcal ou moins'],['500','500 kcal ou moins'],['700','700 kcal ou moins']], catalogue.calories, { placeholder: 'Toutes' }))}
       ${field('Temps total', select('time', [['30','30 min ou moins'],['45','45 min ou moins'],['75','75 min ou moins']], catalogue.time, { placeholder: 'Toutes les durées' }))}
       <label class="check filter-check"><input name="compatible" type="checkbox" ${catalogue.compatible ? 'checked' : ''}>Masquer mes allergènes</label>
-    </div><div id="catalogue-results">${catalogueResults()}</div>`;
+    </div></details><div id="catalogue-results">${catalogueResults()}</div>`;
 }
+
+compactCatalogue.addEventListener('change', () => {
+  if (active.path === lifePath + 'recettes.html') render();
+});
 
 routeActions['reset-catalogue'] = () => {
   Object.assign(catalogue, { q: '', category: '', calories: '', time: '', compatible: false, page: 1 });
   render();
+  document.querySelector('.catalogue-filters').open = true;
   document.querySelector('[name="q"]').focus();
 };
 
@@ -313,16 +312,11 @@ function shoppingPeriod(list) {
 
 function listsPage(params) {
   const date = validDate(params.get('date'));
-  const week = monday(date);
   const list = dailyShoppingList(date);
   return `${heading('Listes de courses', '', link('Imprimer', printPath + 'courses.html', { id: list.id }, 'secondary', 'print') +
     link('Ouvrir le planning', lifePath + 'planning.html', { date }, 'secondary', 'calendar'))}
-    <section class="panel planner-week" aria-label="Choix du jour des courses">
-      ${dayNavigation({ week, date }, 'shopping-select-day', false)}
-    </section>${shoppingChecklist(list, dateText(date))}`;
+    ${shoppingChecklist(list, dateText(date))}`;
 }
-
-routeActions['shopping-select-day'] = ({ dataset }) => selectPageDay(dataset.date, '[data-action="shopping-select-day"][aria-pressed="true"]');
 
 function listPage(params) {
   const id = params.get('id');
@@ -355,14 +349,15 @@ function physicalFields(data) {
 
 function goalsPage() {
   const goals = state.goals;
-  return `${heading('Objectifs nutritionnels', 'Définissez les valeurs de référence de votre suivi quotidien.')}
-    <form class="detail-grid" data-form="goals" novalidate><section class="panel stack">${sectionHead('Votre profil d’activité')}
+  return `${heading('Objectifs')}
+    <form class="detail-grid goals-layout" data-form="goals" novalidate><section class="panel stack"><h2 class="goal-heading">${icon('user')}Profil d’activité</h2>
       <div class="form-grid three-fields">${physicalFields(goals)}</div>
       ${field('Niveau d’activité', select('activity', activityLevels, goals.activity))}
-      <fieldset><legend>Objectif</legend><div class="choices">${objectives.map((objective) => `<label class="check"><input type="radio" name="objective" data-change="goal-targets" value="${html(objective)}" ${goals.objective === objective ? 'checked' : ''}>${html(objective)}</label>`).join('')}</div></fieldset>
+      <fieldset><legend>Objectif</legend><div class="goal-options">${objectives.map((objective, index) => `<label class="goal-option"><input type="radio" name="objective" data-change="goal-targets" value="${html(objective)}" ${goals.objective === objective ? 'checked' : ''}><span class="goal-option-icon">${icon(['minus', 'target', 'plus'][index])}</span><span>${html(objective)}</span></label>`).join('')}</div></fieldset>
       <div id="goal-result" class="goal-result" role="status"></div></section>
-    <section class="panel stack">${sectionHead('Cibles quotidiennes', 'Les cibles de démonstration se remplissent selon l’objectif choisi. Vous pouvez les ajuster.')}
-      <div class="form-grid">${macroKeys.map((key, index) => field(macroNames[index] + (index ? ' (g)' : ' (kcal)'), numeric(key, goals[key], 1))).join('')}</div>
+    <section class="panel stack"><h2 class="goal-heading">${icon('target')}Cibles quotidiennes</h2>
+      <div class="form-grid">${macroKeys.map((key, index) => `<label class="field"><span class="goal-field-label">
+        ${icon(['flame', 'food', 'bolt', 'drop'][index])}${macroNames[index]} ${index ? '(g)' : '(kcal)'}</span>${numeric(key, goals[key], 1)}</label>`).join('')}</div>
       <div class="actions">${submit('Enregistrer les objectifs')}</div></section></form>`;
 }
 
@@ -401,12 +396,12 @@ function profilePage() {
       ${field('Préférence alimentaire', select('diet', ['Omnivore','Végétarien','Végétalien','Pescétarien'], profile.diet))}
       <fieldset><legend>Mes allergènes</legend>${checks('allergens', allergens, profile.allergens)}</fieldset>
     </section></div>
-    <section class="panel stack">${sectionHead('Changer le mot de passe', 'Laissez ces champs vides pour enregistrer uniquement votre profil.')}
+    <details class="panel profile-password"><summary><h2>Changer le mot de passe</h2>${icon('right')}</summary>
       <div class="form-grid three-fields">
         ${field('Mot de passe actuel', input('current', '', 'type="password" autocomplete="current-password" data-input="profile-password"'))}
         ${field('Nouveau mot de passe', input('password', '', 'type="password" autocomplete="new-password" minlength="8" data-input="profile-password"'))}
         ${field('Confirmer le nouveau mot de passe', input('confirmation', '', 'type="password" autocomplete="new-password" data-input="profile-password"'))}
-      </div></section>
+      </div></details>
     <div class="actions">${submit('Enregistrer les modifications')}</div></form>`;
 }
 
@@ -520,9 +515,9 @@ function plannerPage(params) {
     <div class="planner-layout">
       <div class="planner-main">
         <section class="planner-week panel" aria-label="Choix de la semaine et du jour">
-          ${dayNavigation(selection, 'planner-select-day')}
+          ${dayNavigation(selection)}
         </section>
-        <section class="planner-day-content" id="planner-day" aria-labelledby="planner-day-title">${plannerDayContent(selection)}</section>
+        <section class="planner-day-content" id="planner-day" aria-label="Repas et apports du jour">${plannerDayContent(selection)}</section>
       </div>
       <aside class="panel planner-shopping" aria-label="Liste de courses">${plannerShoppingHeader()}<div class="planner-shopping-body">${plannerShoppingBody(list)}</div></aside>
     </div>
@@ -538,12 +533,13 @@ function plannerPage(params) {
 function plannerActions({ week, date }) {
   return button('Planifier un repas', 'edit-meal', {
     style: 'primary', symbol: 'plus', attrs: `data-kind="plan" data-date="${date}"`,
-  }) + link('Imprimer la semaine', printPath + 'planning.html', { week, date }, 'secondary', 'print') +
-    link('Imprimer le journal', printPath + 'journal.html', { date }, 'secondary', 'print') +
-    link('Voir les recettes', lifePath + 'recettes.html', { date }, 'plain', 'book');
+  }) + link('Recettes', lifePath + 'recettes.html', { date }, 'secondary', 'book') +
+    `<details class="row-actions planner-print"><summary class="icon-button" aria-label="Options d’impression">${icon('print')}</summary>
+      <div class="row-menu">${link('Imprimer la semaine', printPath + 'planning.html', { week, date }, 'plain', 'calendar')}
+      ${link('Imprimer le journal', printPath + 'journal.html', { date }, 'plain', 'journal')}</div></details>`;
 }
 
-function dayNavigation(selection, action, showMeals = true) {
+function dayNavigation(selection) {
   const { date } = selection;
   return `<div class="day-navigation" data-date="${date}">
     <div class="day-navigation-controls" role="group" aria-label="Navigation par date">
@@ -555,29 +551,26 @@ function dayNavigation(selection, action, showMeals = true) {
       ${iconButton('Jour suivant', 'date-step', 'right', 'data-offset="1"')}
       ${iconButton('Semaine suivante', 'date-step', 'double-right', 'data-offset="7"')}
     </div>
-    <div class="planner-day-strip" role="group" aria-label="Jours de la semaine">${plannerDayButtons(selection, action, showMeals)}</div>
+    <div class="planner-day-strip" role="group" aria-label="Jours de la semaine">${plannerDayButtons(selection)}</div>
   </div>`;
 }
 
-function plannerDayButtons({ week, date: selected }, action = 'planner-select-day', showMeals = true) {
-  const daysWithMeals = new Set(showMeals ? [...weekEntries(week), ...state.journal].map((item) => item.date) : []);
+function plannerDayButtons({ week, date: selected }) {
+  const daysWithMeals = new Set([...weekEntries(week), ...state.journal].map((item) => item.date));
   return Array.from({ length: 7 }, (_, index) => {
     const date = shiftDate(week, index);
     const label = dateText(date) + (date === today ? ', aujourd’hui' : '') + (daysWithMeals.has(date) ? ', repas enregistrés' : '');
-    return `<button type="button" class="planner-day-button" data-action="${action}" data-date="${date}"
+    return `<button type="button" class="planner-day-button" data-action="planner-select-day" data-date="${date}"
       aria-pressed="${date === selected}" ${date === today ? 'aria-current="date"' : ''} aria-label="${html(label)}">
       <span class="planner-weekday">${dateLabel(date, { weekday: 'short' })}</span>
       <span class="planner-day-number">${dateLabel(date, { day: 'numeric' })}</span>
-      ${showMeals ? `<span class="planner-day-dot ${daysWithMeals.has(date) ? 'has-meals' : ''}" aria-hidden="true"></span>` : ''}</button>`;
+      <span class="planner-day-dot ${daysWithMeals.has(date) ? 'has-meals' : ''}" aria-hidden="true"></span></button>`;
   }).join('');
 }
 
 function plannerDayContent({ date }) {
   const { planned, consumed, linked, consumedOnly } = mealsForDay(date);
-  return `<header class="planner-day-heading"><div>
-    ${date === today ? '<span class="planner-today">Aujourd’hui</span>' : ''}
-    <h2 id="planner-day-title">${dateText(date)}</h2></div></header>
-    ${plannerNutrition(totals(consumed), totals(planned))}
+  return `${plannerNutrition(totals(consumed), totals(planned))}
     <div class="panel planner-meals">${meals.map((slot, index) => {
       const rows = planned.filter((meal) => meal.slot === slot).map((meal) => plannerRecipeRow(meal, linked.get(meal.id)))
         .concat(consumedOnly.filter((meal) => meal.slot === slot).map((meal) => plannerRecipeRow(null, meal)));
@@ -622,7 +615,7 @@ function plannerRecipeRow(planned, consumed) {
 function updatePlannerDay({ selection = plannerSelection(), focus } = {}) {
   const navigation = document.querySelector('.planner-week');
   const focused = focus || (navigation.contains(document.activeElement) ? document.activeElement.dataset : null);
-  navigation.innerHTML = dayNavigation(selection, 'planner-select-day');
+  navigation.innerHTML = dayNavigation(selection);
   document.querySelector('#planner-day').innerHTML = plannerDayContent(selection);
   updatePlannerShopping();
   document.querySelector('#planner-actions').innerHTML = plannerActions(selection);
@@ -659,22 +652,9 @@ function selectPlannerDay(date, focus) {
 
 routeActions['planner-select-day'] = ({ dataset }) => selectPlannerDay(dataset.date, 'day');
 
-function selectPageDay(date, focus) {
-  const path = active.path === lifePath + 'liste.html' ? lifePath + 'courses.html' : active.path;
-  go(path, { date });
-  document.querySelector(focus)?.focus({ preventScroll: true });
-}
-
-function navigateDay(date, action, offset) {
-  const focus = `[data-action="${action}"]${offset ? `[data-offset="${offset}"]` : ''}`;
-  if (active.path === lifePath + 'index.html') selectDashboardDay(date, focus);
-  else if (active.path === lifePath + 'planning.html') selectPlannerDay(date, { action, offset });
-  else selectPageDay(date, focus);
-}
-
 routeActions['date-step'] = (control) => {
   const { offset } = control.dataset;
-  navigateDay(shiftDate(control.closest('.day-navigation').dataset.date, +offset), 'date-step', offset);
+  selectPlannerDay(shiftDate(control.closest('.day-navigation').dataset.date, +offset), { action: 'date-step', offset });
 };
 
 function dayCalendar(month, selected) {
@@ -709,7 +689,7 @@ routeActions['planner-calendar-month'] = ({ dataset }) => {
 };
 routeActions['planner-calendar-choose'] = ({ dataset }) => {
   closeModal();
-  navigateDay(dataset.date, 'date-calendar');
+  selectPlannerDay(dataset.date, 'date-calendar');
 };
 
 function plannerShoppingHeader(sheet = false) {
@@ -718,15 +698,8 @@ function plannerShoppingHeader(sheet = false) {
     ${sheet ? iconButton('Fermer la liste de courses', 'planner-close-shopping', 'close', 'autofocus') : ''}</header>`;
 }
 
-function shoppingDayStrip(selection, action) {
-  return `<div class="planner-day-strip shopping-day-strip" role="group" aria-label="Jour de la liste de courses">
-    ${plannerDayButtons(selection, action, false)}</div>`;
-}
-
 function plannerShoppingBody(list) {
-  return `${shoppingDayStrip({ week: list.week, date: list.day }, 'planner-shopping-day')}
-    <p class="planner-shopping-date">${dateText(list.day)}</p>
-    ${list.items.length ? listProgress(list) : ''}
+  return `${list.items.length ? listProgress(list) : ''}
     ${list.items.length ? `<ul class="planner-shopping-items">${list.items.map((item) => `<li class="planner-shopping-item ${item.done ? 'is-done' : ''}">
       <label class="check"><input type="checkbox" data-change="planner-shopping-check" data-id="${item.id}" ${item.done ? 'checked' : ''}>
         <span><strong>${html(item.name)}</strong><small>${number(item.qty)} ${html(item.unit)}</small></span></label></li>`).join('')}</ul>`
@@ -745,8 +718,6 @@ routeActions['planner-open-shopping'] = () => {
   revealPlannerDay();
 };
 routeActions['planner-close-shopping'] = () => document.querySelector('#planner-shopping-sheet').close();
-
-routeActions['planner-shopping-day'] = ({ dataset }) => selectPlannerDay(dataset.date);
 
 function updatePlannerShopping() {
   const list = dailyShoppingList(plannerSelection().date);

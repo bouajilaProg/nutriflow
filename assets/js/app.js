@@ -1,9 +1,9 @@
 const lifeNavigation = [
   ['Espace de travail', [
     ['index','Tableau de bord','dashboard','Accueil'], ['recettes','Recettes','book'], ['planning','Planning et journal','calendar','Repas'],
-    ['courses','Listes de courses','basket','Courses'],
+    ['courses','Listes de courses','basket','Courses'], ['objectifs','Objectifs','target'],
   ]],
-  ['Personnel', [['objectifs','Objectifs nutritionnels','target'], ['profil','Mon profil','user']]],
+  ['Personnel', [['profil','Mon profil','user']]],
 ];
 const adminNavigation = [
   ['Espace de travail', [['index','Tableau de bord','dashboard','Accueil']]],
@@ -20,7 +20,7 @@ const pages = {
   [lifePath + 'planning.html']: ['Planning et journal', plannerPage, 'planning'],
   [lifePath + 'courses.html']: ['Listes de courses', listsPage, 'courses'],
   [lifePath + 'liste.html']: ['Liste de courses', listPage, 'courses'],
-  [lifePath + 'objectifs.html']: ['Objectifs nutritionnels', goalsPage, 'objectifs'],
+  [lifePath + 'objectifs.html']: ['Objectifs', goalsPage, 'objectifs'],
   [lifePath + 'profil.html']: ['Mon profil', profilePage, 'profil'],
   [adminPath + 'index.html']: ['Tableau de bord', adminDashboard, 'index'],
   [adminPath + 'aliments.html']: ['Aliments', () => adminList('foods'), 'aliments'],
@@ -147,25 +147,22 @@ function layout(body, title, section) {
   const crumbs = navSection && title !== navSection[1]
     ? `<a data-route href="${url(prefix + section + '.html')}">${navSection[1]}</a><span aria-hidden="true">/</span>` : '';
   return `<div class="app-frame ${admin ? 'admin-frame' : 'life-frame'}"><aside class="sidebar">
-    <div class="sidebar-head">${brand(name, prefix + 'index.html')}
-      <details class="mobile-profile"><summary class="icon-button" aria-label="Menu du profil de ${html(profileName)}">${avatar(profileName)}</summary>
-        <div class="mobile-profile-links"><strong>${html(profileName)}</strong>
-          <a data-route href="${profileUrl}">${icon('user')}Mon profil</a>
-          ${admin ? '' : `<a data-route href="${url(lifePath + 'objectifs.html')}">${icon('target')}Objectifs nutritionnels</a>`}
-          <a data-route href="${switchUrl}">${icon('open')}${switchLabel}</a>
-          ${logout}
-        </div>
-      </details></div>
+    <div class="sidebar-head">${brand(name, prefix + 'index.html')}</div>
     <div class="sidebar-menu" id="side-navigation"><nav class="navigation" aria-label="Navigation ${name}">
     ${nav.map(([label, items]) => `<div class="nav-group${label === 'Personnel' ? ' nav-personal' : ''}"><p>${label}</p>${items.map(([slug, text, symbol, short]) => `<a data-route href="${url(prefix + slug + '.html')}"
       ${slug === section ? 'class="active" aria-current="' + (active.path === prefix + slug + '.html' ? 'page' : 'location') + '"' : ''}>${icon(symbol)}${short ? `<span class="nav-full-label">${text}</span><span class="nav-short-label">${short}</span>` : text}</a>`).join('')}</div>`).join('')}
+      <details class="mobile-more"><summary>${icon('dots')}Plus</summary><div class="mobile-more-links">
+        <a data-route href="${profileUrl}">${icon('user')}Mon profil</a>
+        <a data-route href="${switchUrl}">${icon('open')}${switchLabel}</a>
+        ${logout}
+      </div></details>
       <div class="nav-group logout">${logout}</div>
     </nav><div class="sidebar-bottom">
       <div class="workspace-switch"><a data-route href="${switchUrl}">${switchLabel}${icon('open')}</a></div>
       <a class="account-link" data-route href="${profileUrl}">${avatar(profileName)}<span><strong>${html(profileName)}</strong><small>${admin ? 'Administration' : 'Mon profil'}</small></span>${icon('right')}</a>
     </div></div></aside>
     <div class="workspace"><header class="topbar"><nav class="breadcrumb" aria-label="Fil d’Ariane"><a data-route href="${url(prefix + 'index.html')}">${name}</a><span aria-hidden="true">/</span>${crumbs}<strong aria-current="page">${title}</strong></nav>
-    <div class="topbar-account"><span class="demo-label"><i></i>Données de démo</span><a data-route href="${profileUrl}" aria-label="Profil de ${html(profileName)}">${avatar(profileName)}</a></div></header>
+    <span class="demo-label"><i></i>Données de démo</span></header>
     <main class="content" id="main">${body}</main></div></div>`;
 }
 
@@ -245,8 +242,8 @@ function updateFilter(control) {
 }
 
 document.addEventListener('click', (event) => {
-  const profile = document.querySelector('.mobile-profile[open]');
-  if (profile && !profile.contains(event.target)) profile.open = false;
+  const more = document.querySelector('.mobile-more[open]');
+  if (more && (!more.contains(event.target) || event.target.closest('a[data-route]'))) more.open = false;
   const control = event.target.closest('[data-action]');
   if (control && routeActions[control.dataset.action]) {
     event.preventDefault();
@@ -273,10 +270,10 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-  const profile = event.target.closest('.mobile-profile[open]');
-  if (profile && event.key === 'Escape') {
-    profile.open = false;
-    profile.querySelector('summary').focus();
+  const more = event.target.closest('.mobile-more[open]');
+  if (more && event.key === 'Escape') {
+    more.open = false;
+    more.querySelector('summary').focus();
   }
 });
 

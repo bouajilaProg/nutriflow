@@ -2,8 +2,8 @@
     ['Espace de travail', [['index', 'Tableau de bord', 'dashboard', 'Accueil']]],
     ['Gestion', [['aliments', 'Aliments', 'food'], ['recettes', 'Recettes', 'book'], ['utilisateurs', 'Utilisateurs', 'users']]]
 ] : [
-    ['Espace de travail', [['index', 'Tableau de bord', 'dashboard', 'Accueil'], ['recettes', 'Recettes', 'book'], ['planning', 'Planning et journal', 'calendar', 'Repas'], ['courses', 'Listes de courses', 'basket', 'Courses']]],
-    ['Personnel', [['objectifs', 'Objectifs nutritionnels', 'target'], ['profil', 'Mon profil', 'user']]]
+    ['Espace de travail', [['index', 'Tableau de bord', 'dashboard', 'Accueil'], ['recettes', 'Recettes', 'book'], ['planning', 'Planning et journal', 'calendar', 'Repas'], ['courses', 'Listes de courses', 'basket', 'Courses'], ['objectifs', 'Objectifs', 'target']]],
+    ['Personnel', [['profil', 'Mon profil', 'user']]]
 ] %}
 {% set prefix = app.request.basePath ~ (admin ? '/nutriadmin/' : '/nutrilife/') %}
 {% set profile_url = prefix ~ (admin ? 'utilisateur.html?id=' ~ app.user.id : 'profil.html') %}
@@ -16,15 +16,6 @@
 <aside class="sidebar">
     <div class="sidebar-head">
         <a class="brand" data-route href="{{ prefix }}index.html"><span class="brand-mark" data-icon="leaf"></span>Nutri<span>{{ admin ? 'Admin' : 'Life' }}</span></a>
-        <details class="mobile-profile">
-            <summary class="icon-button" aria-label="Menu du profil de {{ app.user.name }}"><span class="avatar workspace-avatar">{{ app.user.name|first }}</span></summary>
-            <div class="mobile-profile-links">
-                <strong class="workspace-name">{{ app.user.name }}</strong>
-                <a data-route href="{{ profile_url }}"><span data-icon="user"></span>Mon profil</a>
-                {% if not admin %}<a data-route href="{{ prefix }}objectifs.html"><span data-icon="target"></span>Objectifs nutritionnels</a>{% endif %}
-                {{ logout }}
-            </div>
-        </details>
     </div>
     <div class="sidebar-menu">
         <nav class="navigation" aria-label="Navigation {{ workspace }}">
@@ -41,6 +32,13 @@
                     {% endfor %}
                 </div>
             {% endfor %}
+            <details class="mobile-more">
+                <summary><span data-icon="dots"></span>Plus</summary>
+                <div class="mobile-more-links">
+                    <a data-route href="{{ profile_url }}"><span data-icon="user"></span>Mon profil</a>
+                    {{ logout }}
+                </div>
+            </details>
             <div class="nav-group logout">{{ logout }}</div>
         </nav>
         <div class="sidebar-bottom">
