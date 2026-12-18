@@ -11,4 +11,6 @@ COPY docker/php/000-default.conf /etc/apache2/sites-available/000-default.conf
 WORKDIR /var/www/html
 COPY --from=dependencies /app/vendor ./vendor
 COPY . .
-RUN mkdir -p var && chown -R www-data:www-data var
+ENV APP_ENV=prod
+# Symfony loads this file during bootstrap. Deployment values come from the container environment.
+RUN touch .env && mkdir -p var && chown -R www-data:www-data var

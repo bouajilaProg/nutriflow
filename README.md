@@ -17,6 +17,31 @@ L’application est accessible sur [localhost:8081](http://localhost:8081). Modi
 
 Pour ouvrir l’application à un autre appareil sur le même réseau local, régler `APP_BIND_ADDRESS` dans `.env.local` sur l’adresse IP locale de l’ordinateur qui héberge Docker. Relancer le service `app` avec `docker compose --env-file .env.local up -d --no-deps app`, puis ouvrir `http://<adresse-ip>:8081` depuis l’autre appareil.
 
+## Déployer sur Dokploy
+
+1. Créer un service MySQL avec l’image `mysql:8.4` et relever son hôte interne, le nom de la base et les identifiants de l’utilisateur applicatif.
+2. Créer une **Application** dans le même environnement et sur le même serveur. Sélectionner la branche Symfony, le mode de build **Dockerfile**, le fichier `docker/php/Dockerfile` et le contexte `.`.
+3. Configurer les variables d’environnement de l’application. Laisser **Create Environment File** désactivé.
+
+   ```dotenv
+   APP_ENV=prod
+   APP_DEBUG=0
+   APP_SECRET=remplacer-par-une-valeur-generee-avec-openssl-rand-hex-32
+   DATABASE_HOST=remplacer-par-l-hote-interne-mysql
+   DATABASE_NAME=nutriflow
+   DATABASE_USER=nutriflow
+   DATABASE_PASSWORD=remplacer-par-le-mot-de-passe-applicatif
+   ```
+
+4. Déployer l’application, puis lancer les migrations dans le terminal du conteneur applicatif.
+
+   ```sh
+   cd /var/www/html
+   su -s /bin/sh www-data -c 'php bin/console doctrine:migrations:migrate --no-interaction'
+   ```
+
+5. Faire pointer le DNS du domaine vers le serveur Dokploy. Ajouter le domaine à l’application avec le chemin `/`, le port interne `80` et un certificat Let's Encrypt.
+
 ## Comptes et données de démonstration
 
 Inscrire un membre depuis la page d’inscription. Pour créer un compte administrateur et charger le catalogue tunisien de la maquette dans une base vide :

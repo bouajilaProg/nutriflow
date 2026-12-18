@@ -1,5 +1,7 @@
 /vendor/
 /var/
-/.env.local
-/.env.*.local
+/.env.*
+!/.env.local.example
+/auth.json
 /config/reference.php
+/plan.pdf
