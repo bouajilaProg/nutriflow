@@ -1,0 +1,31 @@
+{% extends 'apps/public_site/layout.html.twig' %}
+{% block content %}
+    <main id="main">
+        <section class="landing-hero public-width">
+            <div class="landing-copy">
+                <span class="eyebrow"><i></i> Recettes, menus et nutrition</span>
+                <h1>Vos repas, <em>au fil de la semaine.</em></h1>
+                <p>Découvrez des recettes tunisiennes, planifiez vos repas et retrouvez vos courses et votre suivi nutritionnel au même endroit.</p>
+                <div class="actions">
+                    <a class="button primary" href="{{ app.request.basePath }}/inscription.html">Créer mon compte</a>
+                    <a class="button secondary" href="{{ app.request.basePath }}/nutrilife/index.html">Ouvrir NutriLife</a>
+                </div>
+            </div>
+            <div class="landing-image">
+                <img src="{{ app.request.basePath }}/assets/images/couscous.webp" alt="Couscous tunisien au poulet et aux légumes">
+            </div>
+        </section>
+        <section class="public-width landing-section">
+            <h2>Organisez vos repas avec NutriLife</h2>
+            <div class="feature-grid">
+                {% for title, description in {
+                    'Planifiez votre semaine': 'Composez vos menus en choisissant une recette et le nombre de portions pour chaque repas.',
+                    'Suivez vos repas': 'Consignez ce que vous mangez et comparez vos apports à vos objectifs nutritionnels.',
+                    'Préparez vos courses': 'Retrouvez les ingrédients de votre planning dans une liste à cocher.'
+                } %}
+                    <article class="panel"><h3>{{ title }}</h3><p>{{ description }}</p></article>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+{% endblock %}
