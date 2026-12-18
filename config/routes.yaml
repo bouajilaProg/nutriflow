@@ -1,0 +1,3 @@
+apps:
+    resource: ../src/Apps/
+    type: attribute
