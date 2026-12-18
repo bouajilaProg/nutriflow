@@ -1,5 +1,45 @@
 # NutriFlow
 
+Application Symfony 7.4 avec Twig, PHP 8.4 et MySQL 8.4. PublicSite, NutriLife et NutriAdmin partagent le même projet et la même base. Les contrôleurs et vues propres à chaque espace sont regroupés dans `src/Apps/` et `templates/apps/`. Les modèles, dépôts et règles métier sont dans `src/Modules/`.
+
+## Démarrer avec Docker Compose
+
+1. Installer Docker et le plugin Docker Compose, puis copier `.env.local.example` vers `.env.local`.
+2. Remplacer les trois valeurs exemples de `APP_SECRET`, `DATABASE_PASSWORD` et `MYSQL_ROOT_PASSWORD`. Pour créer chaque valeur locale, utiliser `openssl rand -hex 24`.
+3. Démarrer les services et appliquer les migrations.
+
+```sh
+docker compose --env-file .env.local up --build -d --wait
+docker compose --env-file .env.local exec app php bin/console doctrine:migrations:migrate --no-interaction
+```
+
+L’application est accessible sur [localhost:8081](http://localhost:8081). Modifier `APP_PORT` dans `.env.local` pour choisir un autre port. MySQL est accessible par Symfony sur le réseau interne de Compose.
+
+## Comptes et données de démonstration
+
+Inscrire un membre depuis la page d’inscription. Pour créer un compte administrateur et charger le catalogue tunisien de la maquette dans une base vide :
+
+```sh
+docker compose --env-file .env.local exec app php bin/console app:create-admin admin@example.test "Arij Mansouri"
+docker compose --env-file .env.local exec app php bin/console app:load-demo-catalogue
+```
+
+La première commande demande le mot de passe de façon interactive. Les aliments et recettes de démonstration sont facultatifs. Les comptes, recettes, repas et courses sont conservés dans MySQL.
+
+## Vérifications locales
+
+```sh
+docker compose --env-file .env.local exec app php bin/console lint:container
+docker compose --env-file .env.local exec app php bin/console lint:twig templates
+docker compose --env-file .env.local exec app php bin/console dbal:run-sql "SELECT 1"
+```
+
+Utiliser `docker compose --env-file .env.local logs -f` pour consulter les journaux. `docker compose --env-file .env.local down` arrête les services et conserve le volume MySQL. Supprimer ce volume efface les données de cette installation.
+
+Les pages publiques, les menus des espaces et les pages d’impression utilisent Twig. Les écrans interactifs du planificateur, du journal et des catalogues réutilisent le JavaScript de la maquette et enregistrent leurs données auprès de Symfony.
+
+## Maquette statique
+
 Maquette frontend responsive en français. Ouvrez [index.html](index.html) pour accéder à l’accueil, à NutriLife et à NutriAdmin. Les 27 pages HTML s’ouvrent aussi directement. Les liens conservent les données de démonstration tant que l’onglet reste ouvert. Une actualisation recharge les exemples.
 
 ## Accès directs
@@ -10,7 +50,7 @@ Maquette frontend responsive en français. Ouvrez [index.html](index.html) pour 
 
 Le [planificateur](nutrilife/planning.html) affiche les repas du jour sélectionné. Ajoutez un repas depuis la fiche de sa recette. La [liste de courses](nutrilife/courses.html) se remplit automatiquement à partir des ingrédients et des portions des repas prévus ce jour-là. Les articles ajoutés à la main restent dans la liste. Sur mobile, le bouton « Liste de courses » ouvre la liste en bas de l’écran.
 
-## Structure
+## Structure de la maquette
 
 - Les fichiers HTML définissent les points d’entrée et chargent les ressources communes.
 - [assets/style.css](assets/style.css) contient les styles partagés et les règles d’impression.

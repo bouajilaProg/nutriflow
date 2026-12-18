@@ -74,77 +74,107 @@ Each task is one commit. Follow the order below, verify each result locally befo
 
 ### 1. `docs: map the NutriFlow migration`
 
+Commit `15d279e`.
+
 - [x] Inventory the current pages, data and workflows. Identify the pending prototype changes that belong in the baseline and review them separately before migration.
 - Verify all 27 HTML entry points have a destination, including legacy ingredient URLs and print pages.
 
 ### 2. `feat: scaffold Symfony in the NutriFlow repository`
 
-- [ ] Add the minimal Symfony project and its lockfiles in the existing repository, alongside the static site. Configure route discovery for the three apps and establish the module namespaces for the later feature commits.
+Commit `f346659`.
+
+- [x] Add the minimal Symfony project and its lockfiles in the existing repository, alongside the static site. Configure route discovery for the three apps and establish the module namespaces for the later feature commits.
 - Verify Composer validation, Symfony boot, app route discovery and the existing static link checks.
 
 ### 3. `build: run NutriFlow in Docker Compose`
 
-- [ ] Add the Dockerfile and Compose app service with PHP, Composer and an HTTP server exposing Symfony’s public directory. Publish a configurable app port and include local environment setup.
+Commit `f226b77`.
+
+- [x] Add the Dockerfile and Compose app service with PHP, Composer and an HTTP server exposing Symfony’s public directory. Publish a configurable app port and include local environment setup.
 - Verify that a clean container build starts and Symfony responds over HTTP.
 
 ### 4. `build: configure MySQL and Doctrine migrations`
 
-- [ ] Add the MySQL service, named volume, readiness check, application credentials and Doctrine configuration. Register module entity mappings as the modules are introduced. Keep MySQL reachable through the Compose network and local credentials in an ignored file.
+Commit `9a4a047`.
+
+- [x] Add the MySQL service, named volume, readiness check, application credentials and Doctrine configuration. Register module entity mappings as the modules are introduced. Keep MySQL reachable through the Compose network and local credentials in an ignored file.
 - Verify Symfony connects with the app account and data survives a Compose stop and restart.
 
 ### 5. `feat: migrate the public pages and shared layout`
 
-- [ ] Port the landing page, styles, images, fonts and shared layouts to Symfony routes and Twig. Preserve the desktop navigation, mobile bottom navigation and profile menu.
+Commit `e47bdbd`.
+
+- [x] Port the landing page, styles, images, fonts and shared layouts to Symfony routes and Twig. Preserve the desktop navigation, mobile bottom navigation and profile menu.
 - Verify navigation and assets on desktop and mobile.
 
 ### 6. `feat: implement accounts and access controls`
 
-- [ ] Add registration, login, logout, password hashing, account fixtures and member/admin permissions. Add server-side validation and CSRF protection to state-changing forms.
+Commit `479a4c3`.
+
+- [x] Add registration, login, logout, password hashing, account fixtures and member/admin permissions. Add server-side validation and CSRF protection to state-changing forms.
 - Verify registration and login, and confirm members cannot access admin routes.
 
 ### 7. `feat: persist profiles and nutrition goals`
 
-- [ ] Migrate profile editing, dietary preferences, allergens and nutrition goals to per-user records.
+Commit `2fe0a42`.
+
+- [x] Migrate profile editing, dietary preferences, allergens and nutrition goals to per-user records.
 - Verify changes survive reload and private data is isolated between accounts.
 
 ### 8. `feat: migrate the shared food catalogue`
 
-- [ ] Persist foods, nutrients, default units and allergens. Port the admin list, filters and edit actions. Route the old ingredient URLs to the merged catalogue.
+Commit `5cac07d`.
+
+- [x] Persist foods, nutrients, default units and allergens. Port the admin list, filters and edit actions. Route the old ingredient URLs to the merged catalogue.
 - Verify food creation, editing and filtering, and check the legacy routes.
 
 ### 9. `feat: migrate recipe management`
 
-- [ ] Port admin recipes, quantities, units, preparation steps, image uploads and publication status. Protect foods referenced by recipes. Preserve the contextual mobile plus buttons, direct creation pages and view transitions.
+Commit `a4273fd`.
+
+- [x] Port admin recipes, quantities, units, preparation steps, image uploads and publication status. Protect foods referenced by recipes. Preserve the contextual mobile plus buttons, direct creation pages and view transitions.
 - Verify recipe creation, editing, publication, photos and the two mobile create flows.
 
 ### 10. `feat: migrate recipe browsing and ratings`
 
-- [ ] Port the NutriLife recipe catalogue, filters, recipe details, live portion values, allergen information, comments and clickable stars.
+Commit `f94d96e`.
+
+- [x] Port the NutriLife recipe catalogue, filters, recipe details, live portion values, allergen information, comments and clickable stars.
 - Verify filters, portion scaling and that only authors can modify their own ratings and comments.
 
 ### 11. `feat: persist the meal planner`
 
-- [ ] Store planned meals per user and day. Port the date picker, planned nutrition totals and portion editing. Keep recipe details as the entry point for adding meals.
+Commit `cd48b27`.
+
+- [x] Store planned meals per user and day. Port the date picker, planned nutrition totals and portion editing. Keep recipe details as the entry point for adding meals.
 - Verify adding a recipe, changing dates, editing portions and retaining the meal plan after reload.
 
 ### 12. `feat: migrate the food journal and member dashboard`
 
-- [ ] Store consumed meals and their links to planned meals. Port journal actions, planned-versus-consumed totals, the calorie ring, macro bars and weekly chart.
+Commit `7c01dd0`.
+
+- [x] Store consumed meals and their links to planned meals. Port journal actions, planned-versus-consumed totals, the calorie ring, macro bars and weekly chart.
 - Verify checking a planned meal updates the journal and dashboard without duplicates. Check the desktop and mobile nutrition layouts.
 
 ### 13. `feat: generate daily shopping lists from planned meals`
 
-- [ ] Generate each day’s shopping quantities from recipes and portions. Persist manual items, exclusions and checked status. Keep checked items crossed out in place.
+Commit `298b575`.
+
+- [x] Generate each day’s shopping quantities from recipes and portions. Persist manual items, exclusions and checked status. Keep checked items crossed out in place.
 - Verify ingredient totals update after changes to the plan while manual entries and checked states persist.
 
 ### 14. `feat: migrate the admin dashboard and user management`
 
-- [ ] Port the aggregate dashboard, registration chart, user list, account details and account status actions.
+Commit `13fdc29`.
+
+- [x] Port the aggregate dashboard, registration chart, user list, account details and account status actions.
 - Verify dashboard counts, mobile cards, user filters and the effect of deactivating an account.
 
 ### 15. `feat: migrate printable views and verify legacy URLs`
 
-- [ ] Port A4 print views for the planner, journal and shopping lists. Preserve their period parameters and return links.
+Commit `b8242f0`.
+
+- [x] Port A4 print views for the planner, journal and shopping lists. Preserve their period parameters and return links.
 - Verify all legacy destinations, the print layouts and access to private print data.
 
 ### 16. `docs: document local setup and verification`
