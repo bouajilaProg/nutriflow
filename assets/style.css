@@ -292,7 +292,6 @@ progress::-moz-progress-bar { background: var(--fill, #5b8539); border-radius: 9
 .day-navigation .planner-day-strip { grid-template-columns: repeat(7, minmax(30px, 1fr)); }
 .day-navigation .planner-day-number { width: clamp(28px, 8vw, 40px); height: clamp(28px, 8vw, 40px); }
 .section-head + .day-navigation { margin-top: 12px; }
-.compare-panel .table-wrap { margin: 13px 0 8px; }
 .list-progress { margin: 9px 0; }
 .shopping-lines { margin-top: 12px; }
 .shopping-line { min-height: 48px; border-bottom: 1px solid var(--line); padding: 7px 1px; }
@@ -519,6 +518,9 @@ dialog > .dialog-actions { margin-top: 17px; }
 .planner-today { display: block; margin-bottom: 3px; color: var(--green); font-size: .72rem; font-weight: 800; }
 .planner-meals { padding: 0 14px; }
 .planner-day-content > .macro-grid { margin: 0 0 13px; }
+.planner-nutrition-label { margin: 0 0 6px; font-size: .83rem; }
+.planner-nutrition-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
+.planner-nutrition-values span { color: var(--muted); font-size: .83rem; }
 .planner-meal { padding-block: 10px; }
 .planner-meal + .planner-meal { border-top: 1px solid var(--line); }
 .planner-meal > header, .planner-shopping-heading { display: flex; align-items: center; gap: 9px; }

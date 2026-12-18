@@ -574,11 +574,10 @@ function plannerDayButtons({ week, date: selected }, action = 'planner-select-da
 
 function plannerDayContent({ date }) {
   const { planned, consumed, linked, consumedOnly } = mealsForDay(date);
-  const values = totals(consumed);
   return `<header class="planner-day-heading"><div>
     ${date === today ? '<span class="planner-today">Aujourd’hui</span>' : ''}
     <h2 id="planner-day-title">${dateText(date)}</h2></div></header>
-    ${nutrition(values, state.goals)}
+    ${plannerNutrition(totals(consumed), totals(planned))}
     <div class="panel planner-meals">${meals.map((slot, index) => {
       const rows = planned.filter((meal) => meal.slot === slot).map((meal) => plannerRecipeRow(meal, linked.get(meal.id)))
         .concat(consumedOnly.filter((meal) => meal.slot === slot).map((meal) => plannerRecipeRow(null, meal)));
@@ -587,13 +586,17 @@ function plannerDayContent({ date }) {
         <header><span class="planner-meal-icon">${icon(symbol)}</span><h3 id="planner-meal-${index}">${slot}</h3></header>
         ${rows.length ? `<ul class="planner-recipes">${rows.join('')}</ul>`
           : '<p class="planner-meal-empty">Aucun repas enregistré.</p>'}</section>`;
-    }).join('')}</div>${plannerComparison(totals(planned), values)}`;
+    }).join('')}</div>`;
 }
 
-function plannerComparison(planned, consumed) {
-  return `<section class="panel compare-panel spaced">${sectionHead('Apports prévus et consommés')}
-    ${table(['Nutriment', 'Prévu', 'Consommé'], macroKeys.map((key, index) =>
-      [macroNames[index], metric(planned[key], index), metric(consumed[key], index)]), 'Apports prévus et consommés')}</section>`;
+function plannerNutrition(consumed, planned) {
+  return `<p class="planner-nutrition-label" id="planner-nutrition-label">Consommé / prévu</p>
+    <div class="macro-grid planner-nutrition" role="group" aria-labelledby="planner-nutrition-label">
+      ${macroKeys.map((key, index) => `<div class="macro"><span>${macroNames[index]}</span>
+        <div class="planner-nutrition-values"><strong>${metric(consumed[key], index)}</strong><span>/ ${metric(planned[key], index)}</span></div>
+        <small>Objectif : ${metric(state.goals[key], index)}</small>
+        ${progress(consumed[key], state.goals[key], macroNames[index], 'macro-' + index)}</div>`).join('')}
+    </div>`;
 }
 
 function plannerRecipeRow(planned, consumed) {
