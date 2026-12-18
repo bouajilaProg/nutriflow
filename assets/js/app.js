@@ -46,7 +46,6 @@ function localPath(target) {
 
 function mealPageAddress(target) {
   if (localPath(target) !== lifePath + 'journal.html') return target;
-  target.searchParams.set('view', 'consumed');
   return new URL(url(lifePath + 'planning.html', Object.fromEntries(target.searchParams)));
 }
 
