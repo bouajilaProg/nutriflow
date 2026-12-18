@@ -1,0 +1,58 @@
+{% set areas = admin ? [
+    ['Espace de travail', [['index', 'Tableau de bord', 'dashboard', 'Accueil']]],
+    ['Gestion', [['aliments', 'Aliments', 'food'], ['recettes', 'Recettes', 'book'], ['utilisateurs', 'Utilisateurs', 'users']]]
+] : [
+    ['Espace de travail', [['index', 'Tableau de bord', 'dashboard', 'Accueil'], ['recettes', 'Recettes', 'book'], ['planning', 'Planificateur', 'calendar', 'Planning'], ['journal', 'Journal alimentaire', 'journal', 'Journal'], ['courses', 'Listes de courses', 'basket', 'Courses']]],
+    ['Personnel', [['objectifs', 'Objectifs nutritionnels', 'target'], ['profil', 'Mon profil', 'user']]]
+] %}
+{% set prefix = app.request.basePath ~ (admin ? '/nutriadmin/' : '/nutrilife/') %}
+{% set profile_url = prefix ~ (admin ? 'utilisateur.html?id=' ~ app.user.id : 'profil.html') %}
+{% set switch_url = app.request.basePath ~ (admin ? '/nutrilife/index.html' : '/nutriadmin/index.html') %}
+{% set switch_label = admin ? 'Ouvrir NutriLife' : 'Ouvrir NutriAdmin' %}
+{% set logout %}
+    <form action="{{ path('logout') }}" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+        <button class="button plain" type="submit"><span data-icon="logout"></span>Déconnexion</button>
+    </form>
+{% endset %}
+<aside class="sidebar">
+    <div class="sidebar-head">
+        <a class="brand" data-route href="{{ prefix }}index.html"><span class="brand-mark" data-icon="leaf"></span>Nutri<span>{{ admin ? 'Admin' : 'Life' }}</span></a>
+        <details class="mobile-profile">
+            <summary class="icon-button" aria-label="Menu du profil de {{ app.user.name }}"><span class="avatar workspace-avatar">{{ app.user.name|first }}</span></summary>
+            <div class="mobile-profile-links">
+                <strong class="workspace-name">{{ app.user.name }}</strong>
+                <a data-route href="{{ profile_url }}"><span data-icon="user"></span>Mon profil</a>
+                {% if not admin %}<a data-route href="{{ prefix }}objectifs.html"><span data-icon="target"></span>Objectifs nutritionnels</a>{% endif %}
+                <a data-route href="{{ switch_url }}"><span data-icon="open"></span>{{ switch_label }}</a>
+                {{ logout }}
+            </div>
+        </details>
+    </div>
+    <div class="sidebar-menu">
+        <nav class="navigation" aria-label="Navigation {{ workspace }}">
+            {% for group in areas %}
+                {% set label = group[0] %}
+                <div class="nav-group{{ label == 'Personnel' ? ' nav-personal' : '' }}">
+                    <p>{{ label }}</p>
+                    {% for item in group[1] %}
+                        <a data-route data-section="{{ item[0] }}" href="{{ prefix ~ item[0] }}.html">
+                            <span data-icon="{{ item[2] }}"></span>
+                            {% if item[3] is defined %}<span class="nav-full-label">{{ item[1] }}</span><span class="nav-short-label">{{ item[3] }}</span>
+                            {% else %}{{ item[1] }}{% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            <div class="nav-group logout">{{ logout }}</div>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="workspace-switch"><a data-route href="{{ switch_url }}">{{ switch_label }}<span data-icon="open"></span></a></div>
+            <a class="account-link" data-route href="{{ profile_url }}">
+                <span class="avatar workspace-avatar">{{ app.user.name|first }}</span>
+                <span><strong class="workspace-name">{{ app.user.name }}</strong><small>{{ admin ? 'Administration' : 'Mon profil' }}</small></span>
+                <span data-icon="right"></span>
+            </a>
+        </div>
+    </div>
+</aside>

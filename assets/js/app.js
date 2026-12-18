@@ -112,8 +112,11 @@ function browserAddress(target) {
 function go(path, params = {}, destination) {
   const target = destination || new URL(url(path, params));
   const targetPath = localPath(target);
-  if (workspaceSession && (!targetPath.startsWith(lifePath) && !targetPath.startsWith(adminPath) && !targetPath.startsWith(printPath) ||
-      targetPath.startsWith(adminPath) && !workspaceSession.administrator)) {
+  const adminTarget = targetPath.startsWith(adminPath) ||
+    (targetPath === lifePath + 'recette.html' && target.searchParams.get('from') === 'admin' && workspaceSession?.administrator);
+  const sameWorkspace = (targetPath.startsWith(lifePath) || targetPath.startsWith(adminPath)) &&
+    (adminTarget ? workspaceSession?.area === 'admin' : workspaceSession?.area === 'life');
+  if (workspaceSession && !sameWorkspace) {
     workspacePending.then(() => location.assign(target));
     return;
   }
@@ -164,6 +167,22 @@ function layout(body, title, section) {
     <main class="content" id="main">${body}</main></div></div>`;
 }
 
+function renderWorkspaceFrame(body, title, section) {
+  document.querySelector('#main').innerHTML = body;
+  document.querySelector('#workspace-title').textContent = title;
+  for (const item of document.querySelectorAll('.navigation [data-section]')) {
+    const current = item.dataset.section === section;
+    item.classList.toggle('active', current);
+    if (current) item.setAttribute('aria-current', localPath(new URL(item.href)) === active.path ? 'page' : 'location');
+    else item.removeAttribute('aria-current');
+  }
+  const name = state.profile.name;
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase('fr');
+  document.querySelectorAll('.workspace-avatar').forEach((item) => { item.textContent = initials; });
+  document.querySelectorAll('.workspace-name').forEach((item) => { item.textContent = name; });
+  document.querySelectorAll('[data-icon]').forEach((item) => { item.outerHTML = icon(item.dataset.icon); });
+}
+
 function render(navigate = false) {
   const [title, view, section] = pages[active.path];
   const isPrint = active.path.startsWith(printPath);
@@ -178,7 +197,11 @@ function render(navigate = false) {
   const focused = document.activeElement;
   const action = focused?.dataset?.action;
   const id = focused?.dataset?.id;
-  app.innerHTML = skip + (isWorkspace ? layout(body, title, section) : body);
+  if (workspaceSession && isWorkspace && document.querySelector('#workspace-title')) {
+    renderWorkspaceFrame(body, title, section);
+  } else {
+    app.innerHTML = skip + (isWorkspace ? layout(body, title, section) : body);
+  }
 
   revealPlannerDay();
 

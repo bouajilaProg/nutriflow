@@ -9,12 +9,29 @@
     {% endfor %}
 {% endblock %}
 {% block body %}
-    <div id="app"></div>
+    <div id="app">
+        <a class="skip-link" href="#main" data-action="skip">Aller au contenu</a>
+        <div class="app-frame {{ admin ? 'admin-frame' : 'life-frame' }}">
+            {% include 'components/workspace_nav.html.twig' %}
+            <div class="workspace">
+                <header class="topbar">
+                    <nav class="breadcrumb" aria-label="Fil d’Ariane">
+                        <a data-route href="{{ app.request.basePath ~ (admin ? '/nutriadmin/index.html' : '/nutrilife/index.html') }}">{{ workspace }}</a>
+                        <span aria-hidden="true">/</span>
+                        <strong id="workspace-title" aria-current="page">{{ workspace }}</strong>
+                    </nav>
+                    <div class="topbar-account"><span class="avatar workspace-avatar">{{ app.user.name|first }}</span></div>
+                </header>
+                <main class="content" id="main"></main>
+            </div>
+        </div>
+    </div>
     <script id="workspace-session" type="application/json">{{ {
         id: app.user.id,
         name: app.user.name,
         email: app.user.email,
         administrator: is_granted('ROLE_ADMIN'),
+        area: admin ? 'admin' : 'life',
         api: path('api_workspace'),
         token: csrf_token('workspace'),
         sections: workspace_sections(app.user),
