@@ -34,9 +34,9 @@ const pages = {
   [adminPath + 'recette-modifier.html']: ['Modifier une recette', (params) => recipeForm(params, true), 'recettes'],
   [adminPath + 'utilisateurs.html']: ['Utilisateurs', () => adminList('users'), 'utilisateurs'],
   [adminPath + 'utilisateur.html']: ['Fiche utilisateur', userPage, 'utilisateurs'],
-  [printPath + 'planning.html']: ['Planning à imprimer', printPlanning],
-  [printPath + 'journal.html']: ['Journal à imprimer', printJournal],
-  [printPath + 'courses.html']: ['Courses à imprimer', printShopping],
+  [printPath + 'planning.html']: ['Planning des repas', printPlanning],
+  [printPath + 'journal.html']: ['Journal alimentaire', printJournal],
+  [printPath + 'courses.html']: ['Liste de courses', printShopping],
 };
 
 function localPath(target) {

@@ -432,52 +432,54 @@ formActions.profile = async (form) => {
   toast(values.password && !workspaceSession ? 'Profil enregistré et changement de mot de passe simulé.' : 'Profil enregistré.');
 };
 
-function printLayout(title, subtitle, content, back) {
-  return `<main id="main" class="print-sheet"><div class="print-actions actions">${back}${button('Imprimer', 'print', { style: 'primary', symbol: 'print' })}</div>
-    <header class="print-heading"><span class="print-brand">NutriFlow</span>${heading(title, subtitle)}</header>${content}</main>`;
+function printLayout(title, period, columns, rows, back) {
+  return `<main id="main" class="print-sheet"><div class="print-actions actions">${back}${button('Imprimer', 'print', { style: 'primary' })}</div>
+    <header class="print-heading"><div class="print-brand">NutriFlow</div><h1 tabindex="-1">${html(title)}</h1><p>${html(period)}</p></header>
+    ${rows.length ? table(columns, rows, title) : '<p class="print-notice">Aucun élément pour cette période.</p>'}</main>`;
 }
 
+const printDate = (date) => date.split('-').reverse().join('/');
+
+function printMealRows(entries) {
+  return entries.slice().sort((a, b) => a.date.localeCompare(b.date)).flatMap((meal) => {
+    const recipe = record('recipes', meal.recipe);
+    if (!recipe) return [];
+    const nutrients = macroKeys.map((key, index) => {
+      const value = recipe[key];
+      if (!Number.isFinite(value)) return '—';
+      const amount = value * meal.portions;
+      return metric(index === 0 ? Math.round(amount) : amount, index);
+    });
+    return [[printDate(meal.date), html(meal.slot), html(recipe.name), meal.portions, ...nutrients]];
+  });
+}
+
+const printMealColumns = ['Date', 'Repas', 'Recette', 'Portions', ...macroNames];
+
 function printPlanning(params) {
-  const start = monday(validDate(params.get('week')));
-  const days = Array.from({ length: 7 }, (_, index) => shiftDate(start, index));
-  const entries = weekEntries(start);
-  function printSlot(date, slot) {
-    const items = entries.filter((item) => item.date === date && item.slot === slot);
-    return items.map((meal) => '<div class="print-meal">' + html(record('recipes', meal.recipe).name) +
-      '<br><small>' + number(meal.portions) + ' portion(s)</small></div>').join('') || '—';
-  }
-  const rows = meals.map((slot) => [slot, ...days.map((date) => printSlot(date, slot))]);
-  rows.push(['Totaux', ...days.map((date) => {
-    const values = totals(entries.filter((item) => item.date === date));
-    return macroKeys.map((key, index) => (index ? macroNames[index][0] + ' ' : '') + metric(values[key], index)).join('<br>');
-  })]);
-  return printLayout('Planning des repas', weekLabel(start),
-    '<div class="print-calendar">' + table(['Repas', ...days.map((date) => dateLabel(date, { weekday: 'short', day: 'numeric' }))], rows, 'Planning de la semaine') + '</div>',
-    link('Retour au planning', lifePath + 'planning.html', { week: start, ...(params.get('date') ? { date: validDate(params.get('date')) } : {}) }, 'secondary', 'left'));
+  const date = validDate(params.get('date'));
+  const week = monday(validDate(params.get('week'), date));
+  return printLayout('Planning des repas', printDate(week) + ' – ' + printDate(shiftDate(week, 6)),
+    printMealColumns, printMealRows(weekEntries(week)), link('Retour', lifePath + 'planning.html', { week, date }));
 }
 
 function printJournal(params) {
   const date = validDate(params.get('date'));
-  const entries = state.journal.filter((item) => item.date === date);
-  const rows = meals.flatMap((slot) => entries.filter((item) => item.slot === slot).map((meal) => {
-    const recipe = record('recipes', meal.recipe);
-    return [html(slot), html(recipe.name), number(meal.portions), ...macroKeys.map((key, index) => metric(recipe[key] * meal.portions, index))];
-  }));
-  const result = totals(entries);
-  rows.push(['<strong>Totaux</strong>', '', '', ...macroKeys.map((key, index) => '<strong>' + metric(result[key], index) + '</strong>')]);
-  return printLayout('Journal alimentaire', dateLabel(date),
-    (entries.length ? '' : '<p class="print-notice">Aucun repas enregistré pour cette date.</p>') + table(['Repas','Recette','Portions', ...macroNames], rows, 'Repas consommés'),
-    link('Retour au journal', lifePath + 'journal.html', { date }, 'secondary', 'left'));
+  const entries = state.journal.filter((meal) => meal.date === date);
+  return printLayout('Journal alimentaire', date, printMealColumns, printMealRows(entries),
+    link('Retour', lifePath + 'planning.html', { date }));
 }
 
 function printShopping(params) {
-  const list = shoppingListById(params.get('id') || 'cette-semaine');
-  if (!list) return printLayout('Liste introuvable', '', '<p>Cette liste est indisponible.</p>', link('Retour aux listes', lifePath + 'courses.html'));
-  return printLayout(list.name, 'Planning du ' + shoppingPeriod(list),
-    table(['Acheté','Ingrédient','Quantité','Unité'], list.items.map((item) => [
-      `<span class="print-box" aria-label="${item.done ? 'Acheté' : 'À acheter'}">${item.done ? '✓' : ''}</span>`, html(item.name), number(item.qty), html(item.unit),
-    ]), 'Ingrédients de la liste'), list.day ? link('Retour à la liste', lifePath + 'courses.html', { date: list.day }, 'secondary', 'left')
-      : link('Retour à la liste', lifePath + 'liste.html', { id: list.id }, 'secondary', 'left'));
+  const id = params.get('id');
+  const date = id?.startsWith('jour-') ? validDate(id.slice(5), validDate(params.get('date'))) : validDate(params.get('date'));
+  const savedList = id && !id.startsWith('jour-') ? shoppingListById(id) : null;
+  const list = savedList || dailyShoppingList(date);
+  const rows = list.items.map((item) => [
+    item.done ? '✓' : '—', html(item.name), Math.round(item.qty * 100) / 100 + ' ' + html(item.unit),
+  ]);
+  return printLayout('Liste de courses', savedList ? shoppingPeriod(list) : date, ['Acheté', 'Article', 'Quantité'], rows,
+    savedList ? link('Retour', lifePath + 'liste.html', { id }) : link('Retour', lifePath + 'courses.html', { date }));
 }
 
 routeActions.print = () => window.print();
